@@ -309,6 +309,8 @@ def my_reports():
 @main_bp.post("/raporto/<int:report_id>/upvote")
 @login_required
 def upvote(report_id):
+    if not csrf_valid():
+        return jsonify({"error": "CSRF token i pavlefshëm"}), 400
     item = Report.query.get_or_404(report_id)
     if item.user_id != current_user.id and current_user.role != "admin":
         return jsonify({"error": "Nuk ke qasje në këtë raportim."}), 403

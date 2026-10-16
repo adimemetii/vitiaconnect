@@ -68,9 +68,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.querySelector('[data-upvote]')?.addEventListener('click', async event => {
     const button = event.currentTarget;
-    const response = await fetch('/raporto/' + button.dataset.upvote + '/upvote', { method: 'POST' });
-    const data = await response.json();
-    if (data.upvotes !== undefined) button.querySelector('[data-upvote-count]').textContent = data.upvotes;
-    button.classList.toggle('is-done', Boolean(data.ok));
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    button.disabled = true;
+    try {
+      const response = await fetch('/raporto/' + button.dataset.upvote + '/upvote', {
+        method: 'POST',
+        headers: csrfToken ? { 'X-CSRFToken': csrfToken } : {},
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Upvote failed');
+      if (data.upvotes !== undefined) button.querySelector('[data-upvote-count]').textContent = data.upvotes;
+      button.classList.toggle('is-done', Boolean(data.ok));
+    } catch (error) {
+      button.setAttribute('aria-invalid', 'true');
+    } finally {
+      button.disabled = false;
+    }
   });
 });
