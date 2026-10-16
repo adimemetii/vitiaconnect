@@ -11,4 +11,4 @@ from app.seed import seed_admin
 app = create_app()
 with app.app_context():
     admin = seed_admin()
-    print(f"Admin ready: {admin.username} / password from ADMIN_PASSWORD (default: admin123)")
+    print(f"Admin ready: {admin.username} / password loaded from ADMIN_PASSWORD")

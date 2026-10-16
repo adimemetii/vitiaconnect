@@ -5,9 +5,11 @@ import os
 import uuid
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
+from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from flask_login import current_user
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import or_
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
@@ -26,6 +28,19 @@ _boundary_geometry = None
 
 def csrf_valid():
     return request.form.get("csrf_token") == session.get("csrf_token") or request.headers.get("X-CSRFToken") == session.get("csrf_token")
+
+
+def _local_referrer(fallback):
+    referrer = request.referrer
+    if not referrer:
+        return fallback
+    parsed = urlsplit(referrer)
+    if parsed.scheme or parsed.netloc:
+        if parsed.scheme not in {"http", "https"} or parsed.netloc != request.host:
+            return fallback
+    if not parsed.path.startswith("/") or parsed.path.startswith("//"):
+        return fallback
+    return referrer
 
 
 def _boundary_contains(lat, lng):
@@ -76,7 +91,30 @@ def _save_photo(uploaded):
     if size > current_app.config["MAX_CONTENT_LENGTH"]:
         return None, "Fotoja duhet të jetë më e vogël se 5 MB."
     filename = f"{uuid.uuid4().hex}{extension}"
-    uploaded.save(os.path.join(str(current_app.config["UPLOAD_FOLDER"]), filename))
+    destination = os.path.join(str(current_app.config["UPLOAD_FOLDER"]), filename)
+    expected_formats = {".jpg": {"JPEG"}, ".jpeg": {"JPEG"}, ".png": {"PNG"}, ".webp": {"WEBP"}}
+    try:
+        with Image.open(uploaded.stream) as image:
+            if image.format not in expected_formats[extension]:
+                return None, "Përmbajtja e fotos nuk përputhet me formatin e deklaruar."
+            image.verify()
+        uploaded.stream.seek(0)
+        with Image.open(uploaded.stream) as image:
+            width, height = image.size
+            if width < 1 or height < 1 or width * height > 20_000_000:
+                return None, "Fotoja ka përmasa të palejuara."
+            image.load()
+            if extension in {".jpg", ".jpeg"}:
+                image = image.convert("RGB")
+                image.save(destination, format="JPEG", quality=88, optimize=True, progressive=True)
+            elif extension == ".png":
+                image.save(destination, format="PNG", optimize=True)
+            else:
+                image.save(destination, format="WEBP", quality=88, method=6)
+    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
+        if os.path.exists(destination):
+            os.remove(destination)
+        return None, "Fotoja nuk është një imazh i vlefshëm."
     return filename, None
 
 
@@ -212,7 +250,7 @@ def logo():
 def set_language(locale):
     if locale in {"sq", "en"}:
         session["locale"] = locale
-    return redirect(request.referrer or url_for("main.index"))
+    return redirect(_local_referrer(url_for("main.index")))
 
 
 @main_bp.route("/raporto", methods=["GET", "POST"])

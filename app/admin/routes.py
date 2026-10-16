@@ -3,6 +3,7 @@ import io
 import subprocess
 import sys
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from flask import Blueprint, current_app, flash, jsonify, make_response, redirect, render_template, request, session, url_for
 
@@ -16,6 +17,19 @@ admin_bp = Blueprint("admin", __name__)
 
 def _csrf_ok():
     return request.form.get("csrf_token") == session.get("csrf_token") or request.headers.get("X-CSRFToken") == session.get("csrf_token")
+
+
+def _admin_back_url(fallback):
+    referrer = request.referrer
+    if not referrer:
+        return fallback
+    parsed = urlsplit(referrer)
+    if parsed.scheme or parsed.netloc:
+        if parsed.scheme not in {"http", "https"} or parsed.netloc != request.host:
+            return fallback
+    if parsed.path != "/admin" and not parsed.path.startswith("/admin/"):
+        return fallback
+    return referrer
 
 
 def _log(action, details=""):
@@ -118,7 +132,7 @@ def update_status(report_id):
     if request.is_json or request.headers.get("Accept", "").startswith("application/json"):
         return jsonify({"ok": True, "report": item.to_dict(include_private=True)})
     flash(f"Statusi u ndryshua në “{STATUS_LABELS[new_status]}”.", "success")
-    return redirect(request.referrer or url_for("admin.report_detail", report_id=item.id))
+    return redirect(_admin_back_url(url_for("admin.report_detail", report_id=item.id)))
 
 
 @admin_bp.post("/raportimet/<int:report_id>/message")
@@ -126,7 +140,7 @@ def update_status(report_id):
 def send_message(report_id):
     if not _csrf_ok():
         flash("Sesioni skadoi.", "error")
-        return redirect(request.referrer or url_for("admin.report_detail", report_id=report_id))
+        return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
     item = Report.query.get_or_404(report_id)
     body = " ".join(request.form.get("body", "").split())
     if body:
@@ -136,7 +150,7 @@ def send_message(report_id):
         flash("Mesazhi u dërgua.", "success")
     else:
         flash("Shkruaj një mesazh.", "error")
-    return redirect(request.referrer or url_for("admin.report_detail", report_id=report_id))
+    return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
 
 
 @admin_bp.post("/raportimet/<int:report_id>/note")
@@ -144,14 +158,14 @@ def send_message(report_id):
 def add_note(report_id):
     if not _csrf_ok():
         flash("Sesioni skadoi.", "error")
-        return redirect(request.referrer or url_for("admin.report_detail", report_id=report_id))
+        return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
     text = request.form.get("text", "").strip()
     if text:
         db.session.add(Comment(report_id=report_id, admin_id=session["user_id"], text=text[:2000], is_public=request.form.get("is_public") == "1"))
         _log("note_added", f"Shënim te raportimi #{report_id}")
         db.session.commit()
         flash("Shënimi u ruajt.", "success")
-    return redirect(request.referrer or url_for("admin.report_detail", report_id=report_id))
+    return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
 
 
 @admin_bp.post("/analitika/ritrajno")

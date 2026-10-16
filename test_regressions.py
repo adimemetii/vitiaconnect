@@ -1,7 +1,10 @@
 """Focused regression checks for request-boundary failures."""
+from io import BytesIO
 import unittest
 
 from app import create_app
+from app.main.routes import _save_photo
+from werkzeug.datastructures import FileStorage
 
 
 class RequestBoundaryTests(unittest.TestCase):
@@ -25,6 +28,14 @@ class RequestBoundaryTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("clean_title", response.get_json())
+
+    def test_photo_upload_rejects_fake_image_bytes(self):
+        with self.app.app_context():
+            filename, error = _save_photo(
+                FileStorage(stream=BytesIO(b"not an image"), filename="report.png")
+            )
+        self.assertIsNone(filename)
+        self.assertIn("nuk është një imazh i vlefshëm", error)
 
 
 if __name__ == "__main__":

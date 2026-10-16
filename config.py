@@ -1,5 +1,6 @@
 """Environment-driven MySQL/MariaDB configuration for VitiaConnect."""
 import os
+import secrets
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -11,6 +12,15 @@ BASE_DIR = Path(__file__).resolve().parent
 
 def _bool(name, default=False):
     return os.getenv(name, str(default)).lower() in {"1", "true", "yes", "on"}
+
+
+def _secret(name):
+    value = os.getenv(name)
+    if value and value not in {"change-this-vitiaconnect-secret", "vendos-nje-secret-te-gjate", "replace-with-a-long-random-secret"}:
+        return value
+    if os.getenv("FLASK_ENV", "production").lower() == "development" or _bool("FLASK_DEBUG"):
+        return secrets.token_urlsafe(32)
+    raise RuntimeError(f"{name} must be set in the environment.")
 
 
 def mysql_url():
@@ -30,8 +40,8 @@ def mysql_url():
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "change-this-vitiaconnect-secret")
-    DEBUG = _bool("FLASK_DEBUG", os.getenv("FLASK_ENV", "development") == "development")
+    SECRET_KEY = _secret("SECRET_KEY")
+    DEBUG = _bool("FLASK_DEBUG", os.getenv("FLASK_ENV", "production").lower() == "development")
     SQLALCHEMY_DATABASE_URI = mysql_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
@@ -46,7 +56,7 @@ class Config:
     UPLOAD_FOLDER = BASE_DIR / "uploads"
     SESSION_HOURS = int(os.getenv("SESSION_HOURS", "8"))
     ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-    ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
+    ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
     ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@vitiaconnect.local")
     SMTP_HOST = os.getenv("SMTP_HOST", "")
     SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
