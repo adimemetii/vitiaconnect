@@ -113,6 +113,8 @@
 .period-pill { padding: 6px 10px; border-radius: 999px; color: var(--muted); background: var(--surface-muted); font-size: .72rem; font-weight: 800; }
 .admin-chart { min-height: 220px; }
 .admin-chart-empty { display: grid; place-items: center; min-height: 220px; padding: 20px; color: var(--muted); text-align: center; font-size: .82rem; }
+.admin-chart-loading, .admin-chart-error { display: block; margin: 0; padding: 10px 12px; color: var(--muted); font-size: .78rem; text-align: center; }
+.admin-chart-error { grid-column: 1 / -1; border: 1px solid #f2c8c8; border-radius: 10px; color: #aa4d4d; background: #fff5f5; }
 .admin-chart .plotly, .admin-chart > div { max-width: 100%; }
 .status-widget { margin-top: 18px; }
 .status-bar-row { display: grid; grid-template-columns: 140px 38px minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 12px; color: var(--ink); font-size: .8rem; }
@@ -197,7 +199,7 @@
 
 @media (max-width: 640px) {
   .admin-shell { display: block; }
-  .admin-menu-button { position: fixed; top: 14px; left: 14px; z-index: 55; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 9px 13px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface-2); box-shadow: var(--shadow-md); font-weight: 800; cursor: pointer; }
+  .admin-menu-button { position: fixed; top: 14px; left: 14px; z-index: 55; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow-md); font-weight: 800; cursor: pointer; }
   .admin-menu-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(3,18,31,.55); }
   .admin-shell:not(.admin-mobile-open) .admin-menu-backdrop { display: none; }
   .admin-sidebar { position: fixed; inset: 0 auto 0 0; width: min(84vw, 310px); height: 100vh; padding: 18px 16px; transform: translateX(-105%); transition: transform .22s ease; overflow-y: auto; box-shadow: 18px 0 40px rgba(0,0,0,.2); }
@@ -220,12 +222,12 @@
   .admin-table { display: block; min-width: 0; }
   .admin-table thead { display: none; }
   .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
-  .admin-table tbody tr { position: relative; margin-bottom: 10px; padding: 11px 12px 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+  .admin-table tbody tr { position: relative; margin-bottom: 10px; padding: 11px 12px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .admin-table td { padding: 5px 0; border: 0; }
-  .admin-table td:nth-child(2)::before { content: 'Përdoruesi: '; color: var(--text-muted); font-weight: 700; }
-  .admin-table td:nth-child(3)::before { content: 'Kategoria: '; color: var(--text-muted); font-weight: 700; }
-  .admin-table td:nth-child(4)::before { content: 'Statusi: '; color: var(--text-muted); font-weight: 700; }
-  .admin-table td:nth-child(5)::before { content: 'Urgjenca: '; color: var(--text-muted); font-weight: 700; }
+  .admin-table td:nth-child(2)::before { content: 'Përdoruesi: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(3)::before { content: 'Kategoria: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(4)::before { content: 'Statusi: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(5)::before { content: 'Urgjenca: '; color: var(--muted); font-weight: 700; }
   .admin-table td:last-child { position: absolute; top: 10px; right: 10px; width: auto; }
   .admin-table td.empty-state { min-height: 100px; padding: 24px 12px; }
   .full-map { min-height: 380px; height: 62vh; }

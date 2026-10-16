@@ -1,6 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
   const data = window.ADMIN_DATA;
-  if (!data || !window.Plotly) return;
+  const loading = [...document.querySelectorAll('[data-admin-chart-loading]')];
+  const error = document.querySelector('[data-admin-chart-error]');
+  const charts = [...document.querySelectorAll('[aria-busy="true"]')];
+  const finish = () => {
+    loading.forEach(item => { item.hidden = true; });
+    charts.forEach(item => { item.setAttribute('aria-busy', 'false'); });
+  };
+  const showError = () => {
+    finish();
+    if (error) error.hidden = false;
+  };
+  if (!data || !window.Plotly) {
+    showError();
+    return;
+  }
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const setEmpty = (id, emptyId, visible) => {
     const chart = document.getElementById(id);
@@ -9,21 +23,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (empty) empty.hidden = !visible;
   };
   const draw = () => {
-    const ink = css('--ink') || '#17324d';
-    const muted = css('--muted') || '#6b7b8f';
-    const line = css('--line') || '#dfe8f0';
-    const brand = css('--brand-600') || '#1769aa';
-    const teal = css('--teal') || '#0f9f9a';
-    const smallScreen = window.innerWidth < 600;
-    const base = { paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter', color: muted, size: 10 }, margin: { l: 40, r: 12, t: 10, b: smallScreen ? 52 : 34 }, xaxis: { showgrid: false, color: muted, automargin: true }, yaxis: { gridcolor: line, zeroline: false, color: muted, dtick: 1, tickformat: 'd', rangemode: 'tozero', automargin: true } };
-    const daily = data.daily || [];
-    const categories = data.category_counts || [];
-    const statuses = data.status_counts || [];
-    setEmpty('admin-trend', 'admin-trend-empty', !daily.length);
-    setEmpty('admin-category', 'admin-category-empty', !categories.length);
-    if (daily.length) Plotly.react('admin-trend', [{ x: daily.map(item => item.label), y: daily.map(item => item.count), type: 'scatter', mode: 'lines+markers', line: { color: brand, width: 3, shape: 'spline' }, marker: { size: 6, color: ink, line: { color: brand, width: 2 } }, fill: 'tozeroy', fillcolor: 'rgba(23,105,170,.12)' }], { ...base, xaxis: { ...base.xaxis, tickmode: 'auto', nticks: smallScreen ? 5 : 10, tickangle: smallScreen ? -38 : 0 } }, { displayModeBar: false, responsive: true });
-    if (categories.length) Plotly.react('admin-category', [{ x: categories.map(item => item.value), y: categories.map(item => item.label), type: 'bar', orientation: 'h', marker: { color: teal }, hovertemplate: '%{y}: %{x}<extra></extra>' }], { ...base, margin: { l: smallScreen ? 100 : 125, r: 12, t: 10, b: 30 }, xaxis: { ...base.xaxis, dtick: 1, tickformat: 'd', rangemode: 'tozero' }, yaxis: { ...base.yaxis, dtick: 1, showgrid: false } }, { displayModeBar: false, responsive: true });
-    if (statuses.length) Plotly.react('admin-status', [{ labels: statuses.map(item => item.label), values: statuses.map(item => item.value), type: 'pie', hole: .65, marker: { colors: ['#f59e0b', brand, teal, '#159b83', '#d55f4b'] }, textinfo: 'none' }], { ...base, showlegend: false, margin: { l: 0, r: 0, t: 0, b: 0 } }, { displayModeBar: false, responsive: true });
+    try {
+      const ink = css('--ink') || '#17324d';
+      const muted = css('--muted') || '#6b7b8f';
+      const line = css('--line') || '#dfe8f0';
+      const brand = css('--brand-600') || '#1769aa';
+      const teal = css('--teal') || '#0f9f9a';
+      const smallScreen = window.innerWidth < 600;
+      const base = { paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter', color: muted, size: 10 }, margin: { l: 40, r: 12, t: 10, b: smallScreen ? 52 : 34 }, xaxis: { showgrid: false, color: muted, automargin: true }, yaxis: { gridcolor: line, zeroline: false, color: muted, dtick: 1, tickformat: 'd', rangemode: 'tozero', automargin: true } };
+      const daily = data.daily || [];
+      const categories = data.category_counts || [];
+      const statuses = data.status_counts || [];
+      setEmpty('admin-trend', 'admin-trend-empty', !daily.length);
+      setEmpty('admin-category', 'admin-category-empty', !categories.length);
+      setEmpty('admin-status', 'admin-status-empty', !statuses.length);
+      if (error) error.hidden = true;
+      const renders = [];
+      if (daily.length) renders.push(Plotly.react('admin-trend', [{ x: daily.map(item => item.label), y: daily.map(item => item.count), type: 'scatter', mode: 'lines+markers', line: { color: brand, width: 3, shape: 'spline' }, marker: { size: 6, color: ink, line: { color: brand, width: 2 } }, fill: 'tozeroy', fillcolor: 'rgba(23,105,170,.12)' }], { ...base, xaxis: { ...base.xaxis, tickmode: 'auto', nticks: smallScreen ? 5 : 10, tickangle: smallScreen ? -38 : 0 } }, { displayModeBar: false, responsive: true }));
+      if (categories.length) renders.push(Plotly.react('admin-category', [{ x: categories.map(item => item.value), y: categories.map(item => item.label), type: 'bar', orientation: 'h', marker: { color: teal }, hovertemplate: '%{y}: %{x}<extra></extra>' }], { ...base, margin: { l: smallScreen ? 100 : 125, r: 12, t: 10, b: 30 }, xaxis: { ...base.xaxis, dtick: 1, tickformat: 'd', rangemode: 'tozero' }, yaxis: { ...base.yaxis, dtick: 1, showgrid: false } }, { displayModeBar: false, responsive: true }));
+      if (statuses.length) renders.push(Plotly.react('admin-status', [{ labels: statuses.map(item => item.label), values: statuses.map(item => item.value), type: 'pie', hole: .65, marker: { colors: ['#f59e0b', brand, teal, '#159b83', '#d55f4b'] }, textinfo: 'none' }], { ...base, showlegend: false, margin: { l: 0, r: 0, t: 0, b: 0 } }, { displayModeBar: false, responsive: true }));
+      Promise.all(renders).then(finish).catch(showError);
+    } catch (_error) {
+      showError();
+    }
   };
   draw();
   window.addEventListener('resize', draw, { passive: true });
