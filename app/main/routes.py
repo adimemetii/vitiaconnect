@@ -12,6 +12,7 @@ from flask_login import current_user
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import or_
 from sqlalchemy import text
+from sqlalchemy.orm import load_only
 from werkzeug.utils import secure_filename
 
 from ..auth.decorators import admin_required, login_required, session_is_valid
@@ -126,7 +127,12 @@ def _similar_reports(title, description, category, lat=None, lng=None, exclude_i
         lat, lng = None, None
     text = f"{title} {description}".lower()
     matches = []
-    for item in Report.query.filter(Report.status != "rejected").order_by(Report.created_at.desc()).limit(250).all():
+    reports = Report.query.options(load_only(
+        Report.id, Report.user_id, Report.tracking_code, Report.title,
+        Report.description, Report.category, Report.latitude, Report.longitude,
+        Report.status,
+    )).filter(Report.status != "rejected").order_by(Report.created_at.desc()).limit(250).all()
+    for item in reports:
         if exclude_id and item.id == exclude_id:
             continue
         distance = haversine_m(lat, lng, item.latitude, item.longitude) if None not in (lat, lng, item.latitude, item.longitude) else 999999

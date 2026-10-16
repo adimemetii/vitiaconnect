@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from flask import Blueprint, current_app, flash, jsonify, make_response, redirect, render_template, request, session, url_for
+from sqlalchemy import func
+from sqlalchemy.orm import joinedload, load_only
 
 from ..auth.decorators import admin_required
 from ..extensions import db
@@ -66,7 +68,10 @@ def dashboard():
     direction = request.args.get("direction", "desc")
     sort_columns = {"id": Report.id, "created_at": Report.created_at, "status": Report.status, "category": Report.category, "updated_at": Report.updated_at}
     sort_column = sort_columns.get(sort, Report.created_at)
-    query = Report.query
+    query = Report.query.options(
+        load_only(Report.id, Report.user_id, Report.tracking_code, Report.title, Report.category, Report.status, Report.urgency_score, Report.created_at, Report.updated_at),
+        joinedload(Report.user).load_only(User.id, User.username, User.full_name),
+    )
     if status:
         query = query.filter_by(status=status)
     if category:
@@ -87,7 +92,9 @@ def dashboard():
             pass
     query = query.order_by(sort_column.asc() if direction == "asc" else sort_column.desc())
     users = User.query.order_by(User.username.asc()).all()
-    pagination = query.paginate(page=page_number, per_page=20, error_out=False)
+    total = query.order_by(None).with_entities(func.count(Report.id)).scalar() or 0
+    pagination = query.paginate(page=page_number, per_page=20, error_out=False, count=False)
+    pagination.total = total
     return render_template("admin/dashboard.html", admin_layout=True, data=dashboard_payload(), reports=pagination.items, pagination=pagination, selected_status=status, selected_category=category, selected_user=username, search=search, date_from=date_from, date_to=date_to, users=users, selected_sort=sort, selected_direction=direction)
 
 

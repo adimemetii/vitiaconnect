@@ -75,6 +75,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let timer;
+  let requestId = 0;
+  let activeController;
   const title = document.querySelector('#title');
   const description = document.querySelector('#description');
   const suggestion = document.querySelector('#suggested-category');
@@ -83,22 +85,34 @@ document.addEventListener('DOMContentLoaded', () => {
   description?.addEventListener('input', () => {
     document.querySelector('#description-count').textContent = description.value.length;
     clearTimeout(timer);
+    const currentRequestId = ++requestId;
+    activeController?.abort();
     timer = setTimeout(async () => {
-      if ((title.value + description.value).length < 8) return;
+      const inputLength = (title.value + description.value).length;
+      if (inputLength < 8) {
+        suggestion.textContent = 'Shkruaj disa fjalë për të marrë sugjerim';
+        similarAlert.style.display = 'none';
+        return;
+      }
+      const controller = new AbortController();
+      activeController = controller;
       try {
-        const classifyResponse = await fetch('/api/classify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value }) });
+        const classifyResponse = await fetch('/api/classify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value }), signal: controller.signal });
         if (!classifyResponse.ok) throw new Error('Classification request failed');
         const classification = await classifyResponse.json();
+        if (currentRequestId !== requestId) return;
         suggestion.textContent = `${classification.category} · ${Math.round(classification.confidence * 100)}%`;
         if (!select.value) select.value = classification.category;
-        const similarResponse = await fetch('/api/similar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value, category: select.value, latitude: document.querySelector('#latitude').value, longitude: document.querySelector('#longitude').value }) });
+        const similarResponse = await fetch('/api/similar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value, category: select.value, latitude: document.querySelector('#latitude').value, longitude: document.querySelector('#longitude').value }), signal: controller.signal });
         if (!similarResponse.ok) throw new Error('Similar reports request failed');
         const similar = await similarResponse.json();
+        if (currentRequestId !== requestId) return;
         if (similar.reports?.length) {
           similarAlert.style.display = 'flex';
           document.querySelector('#similar-list').innerHTML = similar.reports.map(item => `<a href="/raporto/${escapeHtml(item.tracking_code)}" target="_blank">${escapeHtml(item.tracking_code)} · ${escapeHtml(item.title)}</a>`).join('<br>');
         } else similarAlert.style.display = 'none';
       } catch (error) {
+        if (error.name === 'AbortError') return;
         suggestion.textContent = 'Sugjerimi nuk është i disponueshëm tani.';
         similarAlert.style.display = 'none';
       }

@@ -1,12 +1,18 @@
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy.orm import load_only
+
 from ..models import Report, STATUS_LABELS
 from analytics.hotspots import find_hotspots
 
 
 def dashboard_payload():
-    reports = Report.query.order_by(Report.created_at.desc()).all()
+    reports = Report.query.options(load_only(
+        Report.id, Report.category, Report.status, Report.urgency_score,
+        Report.latitude, Report.longitude, Report.village,
+        Report.created_at, Report.updated_at,
+    )).order_by(Report.created_at.desc()).all()
     status_counts = Counter(r.status for r in reports)
     category_counts = Counter(r.category for r in reports)
     now = datetime.now(timezone.utc)

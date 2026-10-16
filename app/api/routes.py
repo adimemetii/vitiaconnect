@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 from flask_login import current_user
+from sqlalchemy.orm import load_only
 
 from ..auth.decorators import admin_required, login_required
 from ..main.routes import _similar_reports
@@ -18,7 +19,10 @@ def stats():
 @api_bp.get("/reports")
 def reports():
     # Public map payload is deliberately anonymized. Private details require ownership.
-    query = Report.query.order_by(Report.created_at.desc())
+    query = Report.query.options(load_only(
+        Report.id, Report.tracking_code, Report.category, Report.latitude,
+        Report.longitude, Report.status, Report.urgency_score, Report.created_at,
+    )).order_by(Report.created_at.desc())
     if request.args.get("status"):
         query = query.filter_by(status=request.args["status"])
     if request.args.get("category"):
