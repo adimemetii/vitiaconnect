@@ -1,0 +1,76 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); }), { threshold: .12 })
+    : null;
+  document.querySelectorAll('.reveal').forEach(element => io ? io.observe(element) : element.classList.add('visible'));
+
+  document.querySelectorAll('[data-count]').forEach(element => {
+    const target = parseFloat(element.dataset.count || 0);
+    const decimal = element.dataset.decimal === '1';
+    const duration = 850;
+    const begin = performance.now();
+    const tick = now => {
+      const progress = Math.min((now - begin) / duration, 1);
+      const value = target * (1 - Math.pow(1 - progress, 3));
+      element.textContent = decimal ? value.toFixed(1) : Math.round(value);
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  document.querySelectorAll('[data-dismiss]').forEach(button => button.addEventListener('click', () => button.parentElement.remove()));
+  setTimeout(() => document.querySelectorAll('[data-toast]').forEach(element => element.remove()), 6500);
+
+  const readCookie = name => document.cookie.split('; ').find(value => value.startsWith(name + '='))?.split('=')[1];
+  const savedTheme = localStorage.getItem('vc-theme') || readCookie('vc-theme');
+  const setTheme = theme => {
+    document.documentElement.dataset.theme = theme;
+    document.body.dataset.theme = theme;
+    document.body.classList.toggle('dark', theme === 'dark');
+    const toggle = document.querySelector('[data-theme-toggle]');
+    toggle?.setAttribute('aria-label', theme === 'dark' ? 'Aktivizo modalitetin e ndriçuar' : 'Aktivizo modalitetin e errët');
+    window.dispatchEvent(new CustomEvent('vc-theme-change', { detail: { theme } }));
+  };
+  if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
+  else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) setTheme('dark');
+  document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+    const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+    setTheme(next);
+    localStorage.setItem('vc-theme', next);
+    document.cookie = `vc-theme=${next}; Max-Age=31536000; Path=/; SameSite=Lax`;
+  });
+
+  const adminShell = document.querySelector('.admin-shell');
+  document.querySelectorAll('[data-admin-menu]').forEach(button => button.addEventListener('click', () => {
+    const open = adminShell?.classList.toggle('admin-mobile-open');
+    document.querySelectorAll('[data-admin-menu]').forEach(control => control.setAttribute('aria-expanded', open ? 'true' : 'false'));
+  }));
+  document.querySelectorAll('[data-admin-menu-close]').forEach(button => button.addEventListener('click', () => {
+    adminShell?.classList.remove('admin-mobile-open');
+    document.querySelectorAll('[data-admin-menu]').forEach(control => control.setAttribute('aria-expanded', 'false'));
+  }));
+
+  document.querySelector('[data-mobile-menu]')?.addEventListener('click', event => {
+    const menu = document.querySelector('.main-nav');
+    const open = menu?.classList.toggle('mobile-open');
+    event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.querySelectorAll('.main-nav a').forEach(link => link.addEventListener('click', () => document.querySelector('.main-nav')?.classList.remove('mobile-open')));
+
+  document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+      const old = button.textContent;
+      button.textContent = 'U kopjua';
+      setTimeout(() => { button.textContent = old; }, 1700);
+    } catch (error) { /* clipboard is optional */ }
+  }));
+
+  document.querySelector('[data-upvote]')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const response = await fetch('/raporto/' + button.dataset.upvote + '/upvote', { method: 'POST' });
+    const data = await response.json();
+    if (data.upvotes !== undefined) button.querySelector('[data-upvote-count]').textContent = data.upvotes;
+    button.classList.toggle('is-done', Boolean(data.ok));
+  });
+});

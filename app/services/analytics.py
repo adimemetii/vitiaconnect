@@ -1,0 +1,34 @@
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+
+from ..models import Report, STATUS_LABELS
+from analytics.hotspots import find_hotspots
+
+
+def dashboard_payload():
+    reports = Report.query.order_by(Report.created_at.desc()).all()
+    status_counts = Counter(r.status for r in reports)
+    category_counts = Counter(r.category for r in reports)
+    now = datetime.now(timezone.utc)
+    resolved = [r for r in reports if r.status == "resolved" and r.created_at and r.updated_at]
+    avg_hours = round(sum((r.updated_at - r.created_at).total_seconds() / 3600 for r in resolved) / len(resolved), 1) if resolved else 0
+    daily = []
+    for offset in range(13, -1, -1):
+        day = (now - timedelta(days=offset)).date()
+        daily.append({"date": day.isoformat(), "label": day.strftime("%d %b"), "count": sum(1 for r in reports if r.created_at and r.created_at.date() == day)})
+    villages = Counter(r.village for r in reports if r.village)
+    total = len(reports)
+    return {
+        "total": total, "today": sum(1 for r in reports if r.created_at and r.created_at.date() == now.date()),
+        "unresolved": sum(1 for r in reports if r.status not in {"resolved", "rejected"}),
+        "resolved": status_counts.get("resolved", 0), "urgent": sum(1 for r in reports if (r.urgency_score or 0) >= 75),
+        "resolution_rate": round(status_counts.get("resolved", 0) / total * 100) if total else 0,
+        "avg_resolution_hours": avg_hours,
+        "status_counts": [{"key": key, "label": STATUS_LABELS[key], "value": status_counts.get(key, 0)} for key in STATUS_LABELS],
+        "category_counts": [{"label": key, "value": value} for key, value in category_counts.most_common()],
+        "village_counts": [{"label": key, "value": value} for key, value in villages.most_common(8)],
+        "daily": daily,
+        "map_reports": [{"id": r.id, "category": r.category, "latitude": r.latitude, "longitude": r.longitude, "status": r.status, "status_label": r.status_label} for r in reports if r.latitude is not None and r.longitude is not None],
+        "hotspots": find_hotspots(reports),
+        "recent": [{"id": r.id, "category": r.category, "status": r.status, "status_label": r.status_label, "created_at": r.created_at.isoformat() if r.created_at else None} for r in reports[:8]],
+    }
