@@ -33,7 +33,7 @@
   text-decoration: none;
 }
 
-.admin-side-brand .brand-mark { display: grid; place-items: center; width: 168px; height: 168px; flex: 0 0 168px; padding: 12px; border-radius: 28px; background: #fff; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+.admin-side-brand .brand-mark { display: grid; place-items: center; width: 168px; height: 168px; flex: 0 0 168px; padding: 12px; border-radius: 28px; }
 .admin-side-brand .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
 .admin-side-brand strong, .admin-side-brand em { display: none; }
 .admin-mobile-head { display: none; }
@@ -177,7 +177,7 @@
 .pagination > div { display: flex; gap: 8px; }
 
 .admin-login { width: min(100% - 32px, 440px); margin: 8vh auto; padding: 30px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-lg); }
-.admin-login-logo { display: grid; place-items: center; width: 168px; height: 168px; margin: 0 auto 24px; padding: 12px; border-radius: 28px; background: #fff; box-shadow: var(--shadow-md); }
+.admin-login-logo { display: grid; place-items: center; width: 168px; height: 168px; margin: 0 auto 24px; padding: 12px; border-radius: 28px; }
 .admin-login-logo img { width: 100%; height: 100%; object-fit: contain; }
 .admin-login h1 { margin: 0 0 8px; color: var(--ink); }
 .admin-login p { color: var(--muted); }

@@ -110,7 +110,7 @@ p { color: var(--muted); }
 .site-header { position: sticky; top: 0; z-index: var(--z-header); background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(18px); }
 .header-inner { min-height: 76px; display: flex; align-items: center; gap: var(--space-8); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; flex: 0 0 auto; }
-.brand-logo { width: 52px; height: 52px; padding: 4px; border-radius: 12px; background: #fff; object-fit: contain; object-position: center; }
+.brand-logo { width: 52px; height: 52px; padding: 4px; border-radius: 12px; object-fit: contain; object-position: center; }
 .brand-text { display: none; }
 .main-nav { display: flex; gap: 6px; margin-right: auto; }
 .main-nav a, .header-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-md); color: var(--muted); text-decoration: none; font-size: var(--text-sm); font-weight: 600; }
@@ -180,7 +180,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--brand-500); box-
 .hero-panel h2, .hero-panel p { position: relative; z-index: 1; color: #fff; }
 .hero-panel p { color: rgba(255,255,255,.78); }
 .hero-panel .eyebrow-light { position: relative; z-index: 1; color: rgba(255,255,255,.78); }
-.landing-logo { position: absolute; top: 26px; right: 28px; z-index: 1; width: 108px; height: 108px; padding: 9px; object-fit: contain; border-radius: 24px; background: rgba(255,255,255,.94); box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+.landing-logo { position: absolute; top: 26px; right: 28px; z-index: 1; width: 108px; height: 108px; padding: 9px; object-fit: contain; border-radius: 24px; }
 .hero-panel h2 { max-width: 70%; padding-top: 22px; }
 .hero-stat-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: var(--space-10); }
 .hero-stat { padding: 16px; border: 1px solid rgba(255,255,255,.18); border-radius: var(--radius-md); background: rgba(255,255,255,.10); }
@@ -212,7 +212,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--brand-500); box-
 .auth-copy h1 span { color: var(--brand-600); }
 .auth-copy p { max-width: 540px; font-size: 17px; }
 .auth-proof { display: flex; align-items: center; gap: 10px; width: fit-content; margin-top: var(--space-6); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--muted); font-size: var(--text-sm); }
-.auth-logo { display: block; width: 140px; height: 140px; margin-bottom: var(--space-6); padding: 12px; object-fit: contain; border-radius: 28px; background: #fff; box-shadow: var(--shadow-md); }
+.auth-logo { display: block; width: 140px; height: 140px; margin-bottom: var(--space-6); padding: 12px; object-fit: contain; border-radius: 28px; }
 .auth-card { padding: var(--space-8); }
 .auth-card h2 { margin: 10px 0 22px; }
 .auth-card form { display: grid; gap: var(--space-4); }
