@@ -85,18 +85,23 @@ document.addEventListener('DOMContentLoaded', () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       if ((title.value + description.value).length < 8) return;
-      const classifyResponse = await fetch('/api/classify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value }) });
-      if (!classifyResponse.ok) return;
-      const classification = await classifyResponse.json();
-      suggestion.textContent = `${classification.category} · ${Math.round(classification.confidence * 100)}%`;
-      if (!select.value) select.value = classification.category;
-      const similarResponse = await fetch('/api/similar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value, category: select.value, latitude: document.querySelector('#latitude').value, longitude: document.querySelector('#longitude').value }) });
-      if (!similarResponse.ok) return;
-      const similar = await similarResponse.json();
-      if (similar.reports?.length) {
-        similarAlert.style.display = 'flex';
-        document.querySelector('#similar-list').innerHTML = similar.reports.map(item => `<a href="/raporto/${escapeHtml(item.tracking_code)}" target="_blank">${escapeHtml(item.tracking_code)} · ${escapeHtml(item.title)}</a>`).join('<br>');
-      } else similarAlert.style.display = 'none';
+      try {
+        const classifyResponse = await fetch('/api/classify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value }) });
+        if (!classifyResponse.ok) throw new Error('Classification request failed');
+        const classification = await classifyResponse.json();
+        suggestion.textContent = `${classification.category} · ${Math.round(classification.confidence * 100)}%`;
+        if (!select.value) select.value = classification.category;
+        const similarResponse = await fetch('/api/similar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value, category: select.value, latitude: document.querySelector('#latitude').value, longitude: document.querySelector('#longitude').value }) });
+        if (!similarResponse.ok) throw new Error('Similar reports request failed');
+        const similar = await similarResponse.json();
+        if (similar.reports?.length) {
+          similarAlert.style.display = 'flex';
+          document.querySelector('#similar-list').innerHTML = similar.reports.map(item => `<a href="/raporto/${escapeHtml(item.tracking_code)}" target="_blank">${escapeHtml(item.tracking_code)} · ${escapeHtml(item.title)}</a>`).join('<br>');
+        } else similarAlert.style.display = 'none';
+      } catch (error) {
+        suggestion.textContent = 'Sugjerimi nuk është i disponueshëm tani.';
+        similarAlert.style.display = 'none';
+      }
     }, 350);
   });
   select?.addEventListener('change', () => { if (title.value || description.value) description.dispatchEvent(new Event('input')); });
