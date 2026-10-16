@@ -1,4 +1,5 @@
 from pathlib import Path
+from functools import lru_cache
 
 MODEL_PATH = Path(__file__).resolve().parent / "model.joblib"
 KEYWORDS = {
@@ -28,6 +29,7 @@ def _keyword_classify(text):
     return {"category": category, "confidence": round(confidence, 2), "department": department, "priority": priority}
 
 
+@lru_cache(maxsize=1)
 def _load_model():
     try:
         import joblib

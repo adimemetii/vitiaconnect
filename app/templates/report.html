@@ -20,4 +20,5 @@
   </div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script><script src="{{ url_for('static', filename='js/report.js') }}"></script>{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block scripts %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script src="{{ url_for('static', filename='js/map-config.js') }}"></script><script src="{{ url_for('static', filename='js/report.js') }}"></script>{% endblock %}
