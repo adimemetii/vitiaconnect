@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Kontakt · VitiaConnect{% endblock %}
+{% block content %}
+<section class="contact-page container">
+  <div class="contact-hero">
+    <div>
+      <span class="eyebrow">Mbështetje lokale</span>
+      <h1>Le ta mbajmë komunikimin të hapur.</h1>
+      <p>Ke një pyetje, sugjerim apo problem me platformën? Na shkruaj dhe ndihmoje ekipin e VitiaConnect të përmirësojë përvojën e qytetarëve.</p>
+    </div>
+    <div class="contact-hero-note">
+      <span class="contact-hero-icon">{{ ui.icon('message', 22) }}</span>
+      <div>
+        <strong>Një kanal i drejtpërdrejtë me ekipin.</strong>
+        <span>Na ndihmon të kuptojmë çfarë funksionon dhe ku mund ta bëjmë platformën më të dobishme.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="contact-layout">
+    <aside class="contact-info card">
+      <span class="eyebrow">Na kontakto</span>
+      <h2>Jemi këtu për t’ju dëgjuar.</h2>
+      <p>Përdor të dhënat më poshtë për kontakt të drejtpërdrejtë ose dërgo mesazhin nga formulari.</p>
+
+      <div class="contact-detail">
+        <span class="contact-detail-icon">{{ ui.icon('mail', 20) }}</span>
+        <div>
+          <small>Email</small>
+          <a href="mailto:info@vitiakomuna.org">info@vitiakomuna.org</a>
+          <span>Pyetje dhe sugjerime për platformën</span>
+        </div>
+      </div>
+      <div class="contact-detail">
+        <span class="contact-detail-icon">{{ ui.icon('pin', 20) }}</span>
+        <div>
+          <small>Adresa</small>
+          <strong>Komuna e Vitisë, Vitia, Kosovë</strong>
+          <span>Pika e kontaktit e Komunës së Vitisë</span>
+        </div>
+      </div>
+
+      <div class="contact-checklist">
+        <span class="eyebrow">Si të na ndihmosh</span>
+        <div><b>01</b><span>Përshkruaje qartë pyetjen ose problemin.</span></div>
+        <div><b>02</b><span>Shto adresën e emailit për përgjigje.</span></div>
+      </div>
+    </aside>
+
+    <form class="card contact-form" method="post" data-contact-form novalidate>
+      <div class="contact-form-head">
+        <span class="eyebrow">Formulari i kontaktit</span>
+        <h2>Si mund t’ju ndihmojmë?</h2>
+        <p>Plotëso fushat më poshtë. Fushat me yll janë të detyrueshme.</p>
+      </div>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label for="contact-name">Emri <span aria-hidden="true">*</span>
+          <input id="contact-name" required minlength="2" maxlength="160" name="name" autocomplete="name" placeholder="Emri juaj">
+        </label>
+        <label for="contact-email">Email <span aria-hidden="true">*</span>
+          <input id="contact-email" required type="email" maxlength="180" name="email" autocomplete="email" inputmode="email" placeholder="ju@example.com">
+        </label>
+      </div>
+      <label for="contact-message">Mesazhi <span aria-hidden="true">*</span>
+        <textarea id="contact-message" required minlength="10" maxlength="4000" name="message" rows="7" placeholder="Shkruani pyetjen ose sugjerimin tuaj…"></textarea>
+      </label>
+      <p class="form-feedback" data-form-feedback role="alert" hidden></p>
+      <div class="contact-form-footer">
+        <span>{{ ui.icon('shield', 16) }} Mos ndani të dhëna të ndjeshme në këtë formular.</span>
+        <button class="button button-primary" type="submit">Dërgo mesazhin {{ ui.icon('chevron', 16) }}</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

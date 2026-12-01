@@ -1,0 +1,169 @@
+:root {
+  --bg: #fbfbff;
+  --surface: #ffffff;
+  --surface-2: #f5f5fc;
+  --text: #252640;
+  --muted-text: #747691;
+  --border: #e5e5f1;
+  --accent: #8589ed;
+  --accent-strong: #696dd8;
+  --focus: rgba(133, 137, 237, .22);
+}
+
+.my-reports-page { padding: 58px 0 100px; }
+.auth-page { min-height: 690px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 430px); gap: 70px; align-items: center; padding: 58px 0 100px; }
+.auth-copy h1 { margin-top: 16px; }
+.auth-copy p { max-width: 460px; font-size: 16px; line-height: 1.7; }
+.auth-proof { display: inline-flex; align-items: center; gap: 9px; margin-top: 22px; padding: 11px 14px; border-radius: 12px; background: var(--surface-2); color: var(--muted-text); font-size: 12px; }
+.auth-proof span { color: #4b9c58; font-weight: 800; }
+.auth-card { padding: 30px; }
+.auth-card h2 { margin-top: 12px; font-size: 28px; }
+.auth-card label { margin: 15px 0; }
+.auth-switch { font-size: 12px; text-align: center; margin: 18px 0; }
+.auth-switch a { color: var(--accent-strong); font-weight: 700; }
+.login-error { background: #fff0f2; color: #ae5869; border: 1px solid #f4d2d8; border-radius: 10px; padding: 10px; font-size: 11px; margin-bottom: 15px; }
+
+html, body { max-width: 100%; overflow-x: hidden; }
+body { background: var(--bg); color: var(--text); }
+.site-header, .site-footer, .card, .report-card, .step-card, .kpi-card,
+.wizard-shell, .tracking-ticket, .faq-list details, .contact-form,
+.admin-widget, .admin-kpi, .admin-sidebar { background: var(--surface); border-color: var(--border); }
+input, textarea, select { background: var(--surface); color: var(--text); border-color: var(--border); }
+input::placeholder, textarea::placeholder { color: var(--muted-text); }
+button, a, .button { -webkit-tap-highlight-color: transparent; }
+button, .button, .mobile-menu, .theme-toggle { min-height: 42px; }
+.button-small, .theme-toggle, .mobile-menu { min-height: 38px; }
+.theme-toggle { display: inline-grid; place-items: center; }
+.leaflet-control-zoom a, .leaflet-control-attribution { color: var(--text); background: var(--surface); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--text); }
+.popup-report h3 { color: var(--text); }
+.popup-report p { color: var(--muted-text); }
+.status-pending { background: #dff3ff; color: #35627b; }
+.status-in_review { background: #e9e6ff; color: #5a5aa0; }
+.status-in_progress { background: #dfe0ff; color: #3d3f8b; }
+.status-resolved { background: #d9f9df; color: #428251; }
+.status-rejected { background: #f4dce1; color: #9a5764; }
+.admin-filter-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr) 1fr 1fr auto auto; gap: 8px; align-items: end; }
+.admin-filter-grid input, .admin-filter-grid select { margin-top: 0; min-width: 0; }
+.my-reports-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 18px; }
+.my-report-list { display: grid; gap: 10px; align-content: start; }
+.my-report-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto 20px; gap: 11px; align-items: center; padding: 15px; text-decoration: none; color: var(--text); }
+.my-report-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--surface-2); color: var(--accent); }
+.my-report-info { min-width: 0; }
+.my-report-info strong, .my-report-info span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-report-info strong { font-size: 13px; }
+.my-report-info span { color: var(--muted-text); font-size: 10px; margin-top: 4px; }
+.my-reports-map { min-height: 520px; overflow: hidden; padding: 0; }
+.my-reports-map .map-card-heading { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 12px; }
+.my-reports-map .full-map { height: 455px; }
+.admin-map-panel { min-height: 650px; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; background: var(--surface); }
+.admin-map-filters { display: flex; gap: 8px; flex-wrap: wrap; padding: 15px; border-bottom: 1px solid var(--border); }
+.admin-map-filters input, .admin-map-filters select { margin-top: 0; flex: 1 1 170px; min-width: 130px; }
+.admin-map-filters .button { flex: 0 0 auto; }
+.admin-map-panel .full-map { height: 590px; }
+
+body.dark, body[data-theme="dark"] {
+  --bg: #15162a;
+  --surface: #22233b;
+  --surface-2: #2b2c48;
+  --text: #f5f5ff;
+  --muted-text: #b1b2ca;
+  --border: #414363;
+  --accent: #a8abff;
+  --accent-strong: #c2c4ff;
+  --focus: rgba(168, 171, 255, .28);
+  background: var(--bg);
+  color: var(--text);
+}
+body.dark .site-header, body.dark .site-footer, body.dark .card,
+body.dark .report-card, body.dark .step-card, body.dark .kpi-card,
+body.dark .wizard-shell, body.dark .tracking-ticket, body.dark .faq-list details,
+body.dark .contact-form, body.dark .admin-widget, body.dark .admin-kpi,
+body.dark .admin-sidebar, body[data-theme="dark"] .site-header,
+body[data-theme="dark"] .site-footer, body[data-theme="dark"] .card,
+body[data-theme="dark"] .report-card, body[data-theme="dark"] .step-card,
+body[data-theme="dark"] .kpi-card, body[data-theme="dark"] .wizard-shell,
+body[data-theme="dark"] .tracking-ticket, body[data-theme="dark"] .faq-list details,
+body[data-theme="dark"] .contact-form, body[data-theme="dark"] .admin-widget,
+body[data-theme="dark"] .admin-kpi, body[data-theme="dark"] .admin-sidebar {
+  background: var(--surface); border-color: var(--border); color: var(--text);
+}
+body.dark input, body.dark textarea, body.dark select,
+body[data-theme="dark"] input, body[data-theme="dark"] textarea, body[data-theme="dark"] select {
+  background: #1a1b31; color: var(--text); border-color: var(--border);
+}
+body.dark .wizard-progress, body[data-theme="dark"] .wizard-progress,
+body.dark .upload-zone, body[data-theme="dark"] .upload-zone { background: var(--surface-2); border-color: var(--border); }
+body.dark .button-ghost, body[data-theme="dark"] .button-ghost { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+body.dark .site-footer a, body[data-theme="dark"] .site-footer a,
+body.dark .back-link, body[data-theme="dark"] .back-link { color: var(--muted-text); }
+body.dark .leaflet-control-zoom a, body.dark .leaflet-control-attribution,
+body[data-theme="dark"] .leaflet-control-zoom a, body[data-theme="dark"] .leaflet-control-attribution { color: var(--text); background: var(--surface); }
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) body:not(.theme-light) { --bg: #15162a; --surface: #22233b; --surface-2: #2b2c48; --text: #f5f5ff; --muted-text: #b1b2ca; --border: #414363; --accent: #a8abff; background: var(--bg); color: var(--text); }
+}
+
+@media (max-width: 900px) {
+  .site-header { padding: 13px 20px; gap: 12px; }
+  .header-actions { margin-left: auto; gap: 8px; }
+  .header-actions .track-link { display: none; }
+  .main-nav { display: none; position: absolute; z-index: 25; top: 70px; left: 14px; right: 14px; padding: 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 18px 40px rgba(45, 47, 93, .18); }
+  .main-nav.mobile-open { display: grid; }
+  .main-nav a { padding: 12px 14px; border-radius: 10px; }
+  .mobile-menu { display: inline-grid; place-items: center; }
+  .container { width: min(100% - 32px, 1160px); }
+  .hero, .track-page, .simple-page, .about-process { grid-template-columns: 1fr; gap: 35px; }
+  .auth-page { grid-template-columns: 1fr; gap: 22px; min-height: auto; }
+  .hero { padding-top: 48px; }
+  .hero h1, .track-card h1, .success-page h1 { font-size: clamp(38px, 9vw, 55px); }
+  .hero-art, .track-art { min-height: 280px; }
+  .form-page { grid-template-columns: 1fr; gap: 25px; padding-top: 40px; }
+  .form-intro { padding-top: 0; }
+  .detail-layout, .map-layout, .charts-grid { grid-template-columns: 1fr; }
+  .public-kpis, .about-values { grid-template-columns: repeat(2, 1fr); }
+  .public-map-wrap { height: 520px; }
+  .admin-shell { display: block; }
+  .admin-sidebar { position: static; width: auto; min-height: auto; }
+  .admin-sidebar nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .admin-sidebar nav a { flex: 1 1 150px; }
+  .admin-content { padding: 24px 16px 90px; }
+  .admin-chart-grid, .admin-bottom-grid { grid-template-columns: 1fr; }
+  .admin-table-wrap { overflow-x: auto; }
+  .admin-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .my-reports-layout { grid-template-columns: 1fr; }
+  .admin-map-panel .full-map { height: 520px; }
+}
+
+@media (max-width: 560px) {
+  .brand small { display: none; }
+  .brand strong, .brand em { font-size: 15px; }
+  .header-actions .button-primary { padding: 9px 11px; font-size: 11px; }
+  .theme-toggle { padding: 0 9px; }
+  .mobile-bottom-nav { display: flex; }
+  main { padding-bottom: 70px; }
+  .hero { padding: 35px 0 55px; }
+  .hero-actions, .step-actions, .success-actions, .track-form { flex-direction: column; align-items: stretch; }
+  .hero-actions .button, .step-actions .button, .success-actions .button, .track-form * { width: 100%; }
+  .contact-grid, .location-fields, .public-kpis, .about-values { grid-template-columns: 1fr; }
+  .wizard-panel { padding: 28px 18px; }
+  .wizard-progress { padding: 0 8px; }
+  .wizard-step { font-size: 8px; }
+  .wizard-step span { width: 25px; height: 25px; }
+  .page-heading, .detail-header, .admin-topbar { display: block; }
+  .page-heading h1, .detail-header h1 { font-size: 34px; }
+  .page-heading .data-updated, .detail-header .status-badge { display: inline-block; margin-top: 12px; }
+  .map-filters { order: 2; }
+  .public-map-wrap { height: 430px; }
+  .footer-main { grid-template-columns: 1fr 1fr; gap: 24px 15px; }
+  .footer-brand { grid-column: 1 / -1; }
+  .footer-bottom { display: grid; gap: 8px; }
+  .admin-filter-grid { grid-template-columns: 1fr; }
+  .my-report-row { grid-template-columns: 34px minmax(0, 1fr); }
+  .my-report-row .status-badge, .my-report-row .row-arrow { grid-column: 2; justify-self: start; }
+  .my-reports-map { min-height: 410px; }
+  .my-reports-map .full-map { height: 340px; }
+  .admin-map-panel .full-map { height: 430px; }
+  .toast-stack { left: 14px; right: 14px; top: 75px; }
+  .toast { min-width: 0; }
+}

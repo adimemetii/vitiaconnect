@@ -1,0 +1,16 @@
+{
+  "app.name": "VitiaConnect",
+  "nav.home": "Kryefaqja",
+  "nav.map": "Harta",
+  "nav.reports": "Raportimet e mia",
+  "nav.messages": "Mesazhet",
+  "nav.profile": "Profili",
+  "nav.admin": "Paneli admin",
+  "action.report": "Raporto problem",
+  "action.logout": "Dil",
+  "status.pending": "Në pritje",
+  "status.in_review": "Në shqyrtim",
+  "status.in_progress": "Në proces",
+  "status.resolved": "I zgjidhur",
+  "status.rejected": "I refuzuar"
+}

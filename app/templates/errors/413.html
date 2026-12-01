@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Skedar shumë i madh · VitiaConnect{% endblock %}
+{% block content %}
+<section class="error-page container" aria-labelledby="error-title">
+  <span class="error-code">413</span>
+  <h1 id="error-title">Skedari është<br>shumë i madh.</h1>
+  <p>Ngarko një foto JPG, PNG ose WEBP me madhësi deri në 5 MB.</p>
+  <a class="button button-primary" href="{{ url_for('main.report') }}">Provo përsëri →</a>
+</section>
+{% endblock %}

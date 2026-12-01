@@ -1,0 +1,54 @@
+{% import '_icons.html' as ui %}
+<!doctype html>
+<html lang="sq" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#9FA1FF">
+  <meta name="description" content="VitiaConnect — platforma digjitale e Komunës së Vitisë.">
+  <link rel="icon" type="image/png" href="{{ url_for('main.favicon', v=2) }}">
+  <link rel="shortcut icon" type="image/png" href="{{ url_for('main.favicon', v=2) }}">
+  <link rel="manifest" href="{{ url_for('main.site_webmanifest', v=4) }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% if admin_layout|default(false) %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endif %}
+  {% block head_extra %}{% endblock %}
+  <title>{% block title %}VitiaConnect · Komuna e Vitisë{% endblock %}</title>
+</head>
+<body class="{{ body_class|default('') }}" data-theme="light">
+  <a class="skip-link" href="#main-content">Kalo te përmbajtja</a>
+  {% if not admin_layout|default(false) %}
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('main.index') }}" aria-label="VitiaConnect — Kryefaqja"><img src="{{ url_for('main.logo', v=2) }}" alt="VitiaConnect" class="brand-logo" width="48" height="48" decoding="async"><span class="brand-name">VitiaConnect</span></a>
+      <nav class="main-nav" aria-label="Navigimi kryesor">
+        <a href="{{ url_for('main.index') }}" class="{{ 'active' if request.path == '/' else '' }}">{{ ui.icon('home', 16) }} Kryefaqja</a>
+        <a href="{{ url_for('main.public_map') }}" class="{{ 'active' if request.path == '/harta' else '' }}">{{ ui.icon('map', 16) }} Harta</a>
+        {% if current_user.is_authenticated and current_user.role != 'admin' %}<a href="{{ url_for('main.user_dashboard') }}" class="{{ 'active' if request.path == '/dashboard' else '' }}">{{ ui.icon('chart', 16) }} Paneli im</a>{% endif %}
+      </nav>
+      <div class="header-actions">
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == 'admin' %}<a class="header-link" href="{{ url_for('admin.dashboard') }}">{{ ui.icon('shield', 16) }} Paneli admin</a>{% else %}<a class="header-link" href="{{ url_for('main.messages') }}">{{ ui.icon('message', 16) }} <span>Mesazhet</span>{% if unread_count %}<b class="notification-dot">{{ unread_count if unread_count < 100 else '99+' }}</b>{% endif %}</a>{% endif %}
+          {% if current_user.role != 'admin' %}<a class="button button-primary button-small" href="{{ url_for('main.report') }}">{{ ui.icon('plus', 16) }} Raporto problem</a>{% endif %}
+          <a class="avatar" href="{{ url_for('admin.dashboard') if current_user.role == 'admin' else url_for('main.profile') }}" title="Profili">{{ (current_user.full_name or current_user.username)[:1].upper() }}</a>
+          <a class="icon-button desktop-only" href="{{ url_for('auth.logout') }}" title="Dil">{{ ui.icon('logout', 17) }}</a>
+        {% else %}
+          <a class="header-link" href="{{ url_for('auth.login') }}">Hyr</a><a class="button button-primary button-small" href="{{ url_for('auth.register') }}">Krijo llogari</a>
+        {% endif %}
+        <button class="icon-button theme-toggle" type="button" data-theme-toggle aria-label="Aktivizo modalitetin e errët"><span class="theme-icon-light">{{ ui.icon('moon', 17) }}</span><span class="theme-icon-dark">{{ ui.icon('sun', 17) }}</span></button>
+        <button class="icon-button mobile-menu" type="button" data-mobile-menu aria-label="Hap menunë" aria-expanded="false">{{ ui.icon('menu', 20) }}</button>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+  <main id="main-content" class="page-shell">{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="toast-stack" role="region" aria-label="Njoftimet">{% for category, message in messages %}<div class="toast toast-{{ category or 'info' }}" role="status" aria-live="polite"><span class="toast-icon">{{ ui.icon('check' if category == 'success' else ('close' if category == 'error' else 'bell'), 15) }}</span><span class="toast-message">{{ message }}</span><button type="button" class="toast-close" data-dismiss aria-label="Mbyll">{{ ui.icon('close', 15) }}</button></div>{% endfor %}</div>{% endif %}{% endwith %}{% block content %}{% endblock %}</main>
+  {% if not admin_layout|default(false) %}
+  <footer class="site-footer"><div class="container footer-grid"><div><a class="brand footer-brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('main.logo', v=2) }}" alt="VitiaConnect" class="brand-logo" width="48" height="48" loading="lazy" decoding="async"><span class="brand-name">VitiaConnect</span></a><p class="footer-copy">Një kanal i drejtpërdrejtë mes qytetarëve dhe Komunës së Vitisë.</p></div><div><h3>Platforma</h3><a href="{{ url_for('main.public_map') }}">Harta publike</a><a href="{{ url_for('main.about') }}">Si funksionon</a><a href="{{ url_for('main.faq') }}">Pyetje të shpeshta</a></div><div><h3>Mbështetje</h3><a href="{{ url_for('main.contact') }}">Na kontaktoni</a><a href="{{ url_for('main.about') }}#procesi">Procesi i raportimit</a><span>Vitia, Kosovë</span></div></div><div class="container footer-bottom"><span>© {{ now_year }} VitiaConnect</span></div></footer>
+  <nav class="mobile-bottom-nav" aria-label="Navigimi në telefon"><a href="{{ url_for('main.index') }}">{{ ui.icon('home', 19) }}<small>Ballina</small></a><a href="{{ url_for('main.public_map') }}">{{ ui.icon('map', 19) }}<small>Harta</small></a>{% if current_user.is_authenticated and current_user.role != 'admin' %}<a class="mobile-report" href="{{ url_for('main.report') }}">{{ ui.icon('plus', 22) }}<small>Raporto</small></a><a href="{{ url_for('main.messages') }}">{{ ui.icon('message', 19) }}<small>Mesazhe{% if unread_count %} · {{ unread_count }}{% endif %}</small></a><a href="{{ url_for('main.profile') }}">{{ ui.icon('user', 19) }}<small>Profili</small></a>{% else %}<a href="{{ url_for('auth.login') }}">{{ ui.icon('user', 19) }}<small>Hyr</small></a><a href="{{ url_for('main.about') }}">{{ ui.icon('shield', 19) }}<small>Rreth nesh</small></a>{% endif %}</nav>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>{% block scripts %}{% endblock %}
+</body>
+</html>

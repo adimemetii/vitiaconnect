@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Prit pak · VitiaConnect{% endblock %}
+{% block content %}
+<section class="error-page container" aria-labelledby="error-title">
+  <span class="error-code">429</span>
+  <h1 id="error-title">Po ecën<br>shumë shpejt.</h1>
+  <p>Ka shumë kërkesa nga kjo pajisje. Prit pak sekonda dhe provo përsëri.</p>
+  <a class="button button-primary" href="{{ url_for('main.index') }}">Kthehu në kryefaqe →</a>
+</section>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Pyetje të shpeshta · VitiaConnect{% endblock %}
+{% block content %}
+<section class="faq-page container">
+  <div class="faq-hero">
+    <div>
+      <span class="eyebrow">Ndihmë e shpejtë</span>
+      <h1>Përgjigje të qarta për çdo hap.</h1>
+      <p>Gjej shpejt informacionin që të duhet për të raportuar një problem, për ta ndjekur statusin dhe për të komunikuar me administratën.</p>
+    </div>
+    <div class="faq-hero-card">
+      <span class="faq-hero-icon">{{ ui.icon('search', 22) }}</span>
+      <strong>Nuk e gjete përgjigjen?</strong>
+      <p>Na shkruaj direkt dhe ekipi do ta shqyrtojë pyetjen tënde.</p>
+      <a class="text-button" href="{{ url_for('main.contact') }}">Na kontakto {{ ui.icon('chevron', 15) }}</a>
+    </div>
+  </div>
+
+  <div class="faq-groups">
+    <section class="faq-category" data-faq-group>
+      <div class="faq-category-heading">
+        <span class="faq-category-icon">{{ ui.icon('report', 19) }}</span>
+        <div><span class="eyebrow">01 · Raportimi</span><h2>Para se të dërgosh raportimin</h2></div>
+      </div>
+      <div class="faq-list">
+        <details open>
+          <summary>A duhet të krijoj llogari për të raportuar?</summary>
+          <p>Po. Hyrja në llogari e lidh raportimin me ty dhe të mundëson ta ndjekësh historikun, statusin dhe mesazhet e tij.</p>
+        </details>
+        <details>
+          <summary>Çfarë informacioni duhet të përfshij?</summary>
+          <p>Plotëso titullin, përshkrimin, vendbanimin dhe adresën e problemit. Mund të shtosh edhe foto dhe lokacion nga harta për ta bërë raportimin më të dobishëm.</p>
+        </details>
+        <details>
+          <summary>A mund të raportoj nga çdo vend?</summary>
+          <p>Raportimet pranohen vetëm brenda kufijve të Komunës së Vitisë. Sistemi e kontrollon lokacionin në pajisje dhe në server para se ta pranojë raportimin.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="faq-category" data-faq-group>
+      <div class="faq-category-heading">
+        <span class="faq-category-icon">{{ ui.icon('clock', 19) }}</span>
+        <div><span class="eyebrow">02 · Ndjekja</span><h2>Çfarë ndodh pas dërgimit?</h2></div>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>Si e ndjek raportimin tim?</summary>
+          <p>Pas dërgimit merr një kod unik, për shembull VC-2026-00123. Hape raportimin nga “Raportimet e mia” ose përdor faqen “Ndiq raportimin” pasi të hysh në llogari.</p>
+        </details>
+        <details>
+          <summary>Cilat statuse mund të shoh?</summary>
+          <p>Raportimi mund të jetë në pritje, në shqyrtim, në proces, i zgjidhur ose i refuzuar. Statusi dhe historiku përditësohen nga administrata.</p>
+        </details>
+        <details>
+          <summary>A shfaqen raportimet në hartën publike?</summary>
+          <p>Harta tregon të dhëna të kufizuara si kodi, kategoria, lokacioni i përafërt dhe statusi. Përshkrimi, fotoja dhe biseda e raportimit mbeten të disponueshme vetëm për autorin dhe administratën.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="faq-category" data-faq-group>
+      <div class="faq-category-heading">
+        <span class="faq-category-icon">{{ ui.icon('message', 19) }}</span>
+        <div><span class="eyebrow">03 · Llogaria dhe komunikimi</span><h2>Ndihmë gjatë procesit</h2></div>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>Si komunikoj me administratën?</summary>
+          <p>Pasi të kesh dërguar një raportim, hap “Mesazhet” dhe zgjidh bisedën e lidhur me të. Aty mund të dërgosh sqarime dhe të lexosh përgjigjet e administratës.</p>
+        </details>
+        <details>
+          <summary>Çfarë ndodh me foton dhe të dhënat e mia?</summary>
+          <p>Fotot, përshkrimet dhe bisedat e raportimeve personale shfaqen vetëm për autorin dhe administratorët. Harta publike përdor vetëm informacionin e kufizuar të nevojshëm për transparencë.</p>
+        </details>
+        <details>
+          <summary>Çfarë të bëj nëse kam problem me platformën?</summary>
+          <p>Kontrollo që je i kyçur në llogari dhe provo ta rifreskosh faqen. Nëse problemi vazhdon, na dërgo detajet përmes faqes së kontaktit.</p>
+        </details>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

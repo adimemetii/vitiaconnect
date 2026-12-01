@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Hyr · VitiaConnect{% endblock %}
+{% block content %}
+<section class="auth-page container">
+  <div class="auth-copy"><img class="auth-logo" src="{{ url_for('static', filename='img/logo.webp', v=2) }}" srcset="{{ url_for('static', filename='img/logo-1024.webp', v=2) }} 1x, {{ url_for('static', filename='img/logo-2048.webp', v=2) }} 2x" alt="Stema e Komunës së Vitisë"><span class="eyebrow">Mirë se u ktheve</span><h1>Vitia është<br><span>më e mirë bashkë.</span></h1><p>Hyr për të raportuar, ndjekur dhe menaxhuar problemet që kanë rëndësi për ty.</p><div class="auth-proof"><span>{{ ui.icon('shield', 17) }}</span> Të dhënat e tua ruhen në mënyrë të sigurt</div></div>
+  <div class="auth-card card"><span class="eyebrow">Hyr në llogari</span><h2>Mirë se erdhe</h2>{% if error %}<div class="login-error">{{ error }}</div>{% endif %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}"><label>Përdoruesi ose email<input required name="identity" autocomplete="username" placeholder="emri ose email@example.com"></label><label>Fjalëkalimi<input required type="password" name="password" autocomplete="current-password" placeholder="••••••••"></label><button class="button button-primary full-width" type="submit">Hyr {{ ui.icon('chevron', 16) }}</button></form><p class="auth-switch">Nuk ke llogari? <a href="{{ url_for('auth.register', next=next) }}">Regjistrohu</a></p><a class="back-link" href="{{ url_for('main.index') }}">← Kthehu në platformë</a></div>
+</section>
+{% endblock %}
