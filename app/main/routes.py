@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from urllib.parse import urlsplit
 
+from email_validator import EmailNotValidError, validate_email
 from flask import (
     Blueprint,
     abort,
@@ -419,8 +420,13 @@ def contact():
             name = " ".join(request.form.get("name", "").split())
             email = request.form.get("email", "").strip().lower()
             message = " ".join(request.form.get("message", "").split())
-            if len(name) < 2 or len(name) > 160 or "@" not in email or len(email) > 180 or not (10 <= len(message) <= 4000):
-                flash("Plotëso emrin, email-in dhe një mesazh të vlefshëm.", "error")
+            try:
+                email = validate_email(email, check_deliverability=False).normalized
+                email_valid = True
+            except EmailNotValidError:
+                email_valid = False
+            if len(name) < 2 or len(name) > 160 or not email_valid or len(email) > 180 or not (10 <= len(message) <= 4000):
+                flash("Plotëso emrin, një email të vlefshëm dhe një mesazh me të paktën 10 karaktere.", "error")
             else:
                 current_app.logger.info("contact_message_received email=%s name_length=%s message_length=%s", email, len(name), len(message))
                 flash("Faleminderit! Mesazhi juaj u pranua.", "success")

@@ -1,1 +1,71 @@
-{% extends 'base.html' %}{% block title %}Si funksionon · VitiaConnect{% endblock %}{% block content %}<section class="about-page container"><div class="about-hero"><span class="eyebrow">Një komunë që dëgjon</span><h1>Teknologjia për<br><span>jetën e përditshme.</span></h1><p>VitiaConnect e lidh zërin e qytetarëve me punën e komunës — qartë, shpejt dhe me përgjegjësi.</p></div><div class="about-values"><article><span>01</span><h2>Qytetari në qendër</h2><p>Çdo raportim ka rëndësi, pavarësisht nëse vjen nga qyteti apo nga një fshat.</p></article><article><span>02</span><h2>Transparencë reale</h2><p>Një kod ndjekjeje, status publik dhe hartë e hapur për të gjithë.</p></article><article><span>03</span><h2>Vendime më të mira</h2><p>Të dhënat i ndihmojnë ekipet të kuptojnë ku nevojitet veprim i pari.</p></article></div><section class="about-process"><div><span class="eyebrow">Nga raportimi te zgjidhja</span><h2>Një cikël i thjeshtë,<br>një ndikim i madh.</h2></div><div class="process-list"><div><b>01</b><span>Raporto me foto dhe lokacion.</span></div><div><b>02</b><span>Sistemi e klasifikon dhe e drejton.</span></div><div><b>03</b><span>Ekipi e trajton dhe përditëson statusin.</span></div><div><b>04</b><span>Ti e sheh progresin deri në fund.</span></div></div></section></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Rreth nesh · VitiaConnect{% endblock %}
+{% block content %}
+<section class="about-page container">
+  <div class="about-hero about-hero-enhanced">
+    <div class="about-hero-copy">
+      <span class="eyebrow">Qytetaria digjitale në Viti</span>
+      <h1>Një komunë që dëgjon, një qytet që përmirësohet.</h1>
+      <p>VitiaConnect e lidh zërin e qytetarëve me punën e Komunës së Vitisë — qartë, shpejt dhe me përgjegjësi.</p>
+      <div class="hero-actions">
+        <a class="button button-primary button-large" href="{{ url_for('main.report') }}">Krijo një raportim {{ ui.icon('chevron', 16) }}</a>
+        <a class="button button-ghost button-large" href="#procesi">Shiko procesin</a>
+      </div>
+    </div>
+    <div class="about-hero-visual" aria-hidden="true">
+      <div class="about-hero-orbit orbit-one"></div>
+      <div class="about-hero-orbit orbit-two"></div>
+      <div class="about-hero-emblem">{{ ui.icon('message', 32) }}</div>
+      <div class="about-hero-badge badge-top">{{ ui.icon('map', 15) }} Zëri yt në hartë</div>
+      <div class="about-hero-badge badge-bottom">{{ ui.icon('check', 15) }} Veprim i dokumentuar</div>
+    </div>
+  </div>
+
+  <div class="about-intro-grid">
+    <article class="about-story card">
+      <span class="eyebrow">Çfarë është VitiaConnect?</span>
+      <h2>Një urë mes përditshmërisë së qytetarëve dhe punës së komunës.</h2>
+      <p>Problemet e vogla të përditshme — një gropë, ndriçimi publik, mbeturinat ose një hapësirë e dëmtuar — meritojnë një kanal të qartë për t’u dëgjuar dhe ndjekur.</p>
+      <p>VitiaConnect i mbledh këto raportime në një vend, i lidh me lokacionin dhe i jep qytetarit një kod për të parë se çfarë ndodh më tej.</p>
+    </article>
+    <aside class="about-signal card">
+      <span class="about-signal-icon">{{ ui.icon('target', 22) }}</span>
+      <span class="eyebrow">Problemi që zgjidhim</span>
+      <h2>Më pak paqartësi. Më shumë përgjegjësi.</h2>
+      <p>Kur raportimi humbet në kanale të ndryshme, qytetari nuk e di nëse u pa dhe ekipi nuk e ka pamjen e plotë. Platforma krijon një rrjedhë të gjurmueshme nga raportimi te veprimi.</p>
+    </aside>
+  </div>
+
+  <section class="about-pillars">
+    <div class="section-heading">
+      <div><span class="eyebrow">Parimet tona</span><h2>Pse ekziston kjo platformë?</h2><p>Çdo pjesë e VitiaConnect është ndërtuar rreth një marrëdhënieje më të qartë me qytetarin.</p></div>
+    </div>
+    <div class="about-pillar-grid">
+      <article class="about-pillar card"><span class="about-pillar-icon">{{ ui.icon('user', 20) }}</span><span class="eyebrow">01</span><h3>Qytetari në qendër</h3><p>Raportimi nis nga përvoja reale e njerëzve dhe mbetet i kuptueshëm në çdo hap.</p></article>
+      <article class="about-pillar card"><span class="about-pillar-icon">{{ ui.icon('eye', 20) }}</span><span class="eyebrow">02</span><h3>Transparencë e dobishme</h3><p>Statusi, historiku dhe harta e kufizuar krijojnë pritshmëri të qarta pa ekspozuar të dhëna private.</p></article>
+      <article class="about-pillar card"><span class="about-pillar-icon">{{ ui.icon('chart', 20) }}</span><span class="eyebrow">03</span><h3>Vendime më të mira</h3><p>Raportimet e strukturuara i ndihmojnë ekipet të shohin modelet dhe të vendosin ku nevojitet veprim.</p></article>
+    </div>
+  </section>
+
+  <section class="about-mission-grid">
+    <article class="about-mission-card mission-card"><span class="about-card-icon">{{ ui.icon('route', 21) }}</span><span class="eyebrow">Misioni</span><h2>Të bëjmë raportimin qytetar të thjeshtë, të dobishëm dhe të gjurmueshëm.</h2><p>Ne duam që një qytetar të mund të raportojë një problem pa pengesa dhe të marrë informacion të qartë për rrugëtimin e tij.</p></article>
+    <article class="about-mission-card vision-card"><span class="about-card-icon">{{ ui.icon('spark', 21) }}</span><span class="eyebrow">Vizioni</span><h2>Një Viti ku bashkëpunimi fillon me një raportim të dëgjuar.</h2><p>Një platformë e përbashkët ndihmon komunën të reagojë me më shumë kontekst dhe qytetarët të marrin pjesë me më shumë besim.</p></article>
+  </section>
+
+  <section class="about-process-block" id="procesi">
+    <div class="section-heading">
+      <div><span class="eyebrow">Nga raportimi te zgjidhja</span><h2>Si funksionon VitiaConnect?</h2><p>Tre hapa të thjeshtë e mbajnë secilin raportim në rrugën e duhur.</p></div>
+    </div>
+    <div class="about-process-cards">
+      <article class="process-card card"><span class="process-step">01</span><span class="process-icon">{{ ui.icon('report', 22) }}</span><h3>Qytetari raporton një problem.</h3><p>Përshkruaj çfarë po ndodh, zgjidh vendbanimin dhe shto lokacionin ose foton nëse të ndihmojnë.</p></article>
+      <article class="process-card card"><span class="process-step">02</span><span class="process-icon">{{ ui.icon('filter', 22) }}</span><h3>Administratori e shqyrton raportimin.</h3><p>Raportimi kategorizohet, i dërgohet ekipit përkatës dhe statusi përditësohet në historik.</p></article>
+      <article class="process-card card"><span class="process-step">03</span><span class="process-icon">{{ ui.icon('check', 22) }}</span><h3>Qytetari përcjell statusin.</h3><p>Me kodin e ndjekjes mund të shohësh progresin dhe të komunikosh me administratën përmes mesazheve.</p></article>
+    </div>
+  </section>
+
+  <section class="about-cta">
+    <div><span class="eyebrow">Bëhu pjesë e përmirësimit</span><h2>Një raportim i qartë është një hap drejt një Viti më të mirë.</h2></div>
+    <a class="button button-primary button-large" href="{{ url_for('main.report') }}">Raporto një problem {{ ui.icon('chevron', 16) }}</a>
+  </section>
+</section>
+{% endblock %}
