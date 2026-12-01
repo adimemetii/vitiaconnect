@@ -5,7 +5,7 @@
   const center = [42.321, 21.361];
   let boundaryData;
   let boundaryPromise;
-  const isDark = () => document.body?.dataset.theme === 'dark' || document.documentElement.dataset.theme === 'dark' || (!localStorage.getItem('vc-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark = () => document.body?.dataset.theme === 'dark' || document.documentElement.dataset.theme === 'dark';
   const inRing = (lat, lng, ring) => {
     let inside = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

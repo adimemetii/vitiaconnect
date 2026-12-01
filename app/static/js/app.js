@@ -36,8 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toggle?.setAttribute('aria-label', theme === 'dark' ? 'Aktivizo modalitetin e ndriçuar' : 'Aktivizo modalitetin e errët');
     window.dispatchEvent(new CustomEvent('vc-theme-change', { detail: { theme } }));
   };
-  if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
-  else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) setTheme('dark');
+  setTheme(savedTheme === 'dark' ? 'dark' : 'light');
   document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
     const next = document.body.classList.contains('dark') ? 'light' : 'dark';
     setTheme(next);
@@ -69,46 +68,6 @@ document.addEventListener('DOMContentLoaded', () => {
       items.forEach(other => { if (other !== item) other.open = false; });
     }));
   });
-
-  const contactForm = document.querySelector('[data-contact-form]');
-  if (contactForm) {
-    const feedback = contactForm.querySelector('[data-form-feedback]');
-    const fields = [...contactForm.querySelectorAll('input:not([type="hidden"]), textarea')];
-    const validateField = field => {
-      field.setCustomValidity('');
-      let message = '';
-      if (field.validity.valueMissing) message = 'Kjo fushë është e detyrueshme.';
-      else if (field.validity.typeMismatch) message = 'Shkruaj një adresë emaili të vlefshme.';
-      else if (field.validity.tooShort) message = 'Shkruaj të paktën ' + field.minLength + ' karaktere.';
-      if (message) {
-        field.setCustomValidity(message);
-        field.setAttribute('aria-invalid', 'true');
-      } else {
-        field.removeAttribute('aria-invalid');
-      }
-      return !message;
-    };
-    fields.forEach(field => {
-      field.addEventListener('blur', () => validateField(field));
-      field.addEventListener('input', () => {
-        if (field.getAttribute('aria-invalid') === 'true') validateField(field);
-        if (fields.every(item => item.checkValidity()) && feedback) feedback.hidden = true;
-      });
-    });
-    contactForm.addEventListener('submit', event => {
-      const invalidFields = fields.filter(field => !validateField(field));
-      if (!invalidFields.length) {
-        if (feedback) feedback.hidden = true;
-        return;
-      }
-      event.preventDefault();
-      if (feedback) {
-        feedback.textContent = invalidFields.length === 1 ? invalidFields[0].validationMessage : 'Kontrollo fushat e shënuara dhe provo përsëri.';
-        feedback.hidden = false;
-      }
-      invalidFields[0].focus();
-    });
-  }
 
   document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
     const label = button.querySelector('.copy-label');

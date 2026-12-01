@@ -26,7 +26,7 @@
 html, body { max-width: 100%; overflow-x: hidden; }
 body { background: var(--bg); color: var(--text); }
 .site-header, .site-footer, .card, .report-card, .step-card, .kpi-card,
-.wizard-shell, .tracking-ticket, .faq-list details, .contact-form,
+.wizard-shell, .tracking-ticket, .faq-list details,
 .admin-widget, .admin-kpi, .admin-sidebar { background: var(--surface); border-color: var(--border); }
 input, textarea, select { background: var(--surface); color: var(--text); border-color: var(--border); }
 input::placeholder, textarea::placeholder { color: var(--muted-text); }
@@ -78,13 +78,13 @@ body.dark, body[data-theme="dark"] {
 body.dark .site-header, body.dark .site-footer, body.dark .card,
 body.dark .report-card, body.dark .step-card, body.dark .kpi-card,
 body.dark .wizard-shell, body.dark .tracking-ticket, body.dark .faq-list details,
-body.dark .contact-form, body.dark .admin-widget, body.dark .admin-kpi,
+body.dark .admin-widget, body.dark .admin-kpi,
 body.dark .admin-sidebar, body[data-theme="dark"] .site-header,
 body[data-theme="dark"] .site-footer, body[data-theme="dark"] .card,
 body[data-theme="dark"] .report-card, body[data-theme="dark"] .step-card,
 body[data-theme="dark"] .kpi-card, body[data-theme="dark"] .wizard-shell,
 body[data-theme="dark"] .tracking-ticket, body[data-theme="dark"] .faq-list details,
-body[data-theme="dark"] .contact-form, body[data-theme="dark"] .admin-widget,
+body[data-theme="dark"] .admin-widget,
 body[data-theme="dark"] .admin-kpi, body[data-theme="dark"] .admin-sidebar {
   background: var(--surface); border-color: var(--border); color: var(--text);
 }
@@ -145,7 +145,7 @@ body[data-theme="dark"] .leaflet-control-zoom a, body[data-theme="dark"] .leafle
   .hero { padding: 35px 0 55px; }
   .hero-actions, .step-actions, .success-actions, .track-form { flex-direction: column; align-items: stretch; }
   .hero-actions .button, .step-actions .button, .success-actions .button, .track-form * { width: 100%; }
-  .contact-grid, .location-fields, .public-kpis, .about-values { grid-template-columns: 1fr; }
+  .location-fields, .public-kpis, .about-values { grid-template-columns: 1fr; }
   .wizard-panel { padding: 28px 18px; }
   .wizard-progress { padding: 0 8px; }
   .wizard-step { font-size: 8px; }

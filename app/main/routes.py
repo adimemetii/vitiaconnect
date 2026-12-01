@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from urllib.parse import urlsplit
 
-from email_validator import EmailNotValidError, validate_email
 from flask import (
     Blueprint,
     abort,
@@ -409,29 +408,6 @@ def public_map():
 def public_stats():
     admin_view = current_user.is_authenticated and current_user.role == "admin" and session_is_valid()
     return render_template("stats.html", data=dashboard_payload(), admin_layout=admin_view)
-
-
-@main_bp.route("/kontakt", methods=["GET", "POST"])
-def contact():
-    if request.method == "POST":
-        if not csrf_valid():
-            flash("Sesioni skadoi. Provo përsëri.", "error")
-        else:
-            name = " ".join(request.form.get("name", "").split())
-            email = request.form.get("email", "").strip().lower()
-            message = " ".join(request.form.get("message", "").split())
-            try:
-                email = validate_email(email, check_deliverability=False).normalized
-                email_valid = True
-            except EmailNotValidError:
-                email_valid = False
-            if len(name) < 2 or len(name) > 160 or not email_valid or len(email) > 180 or not (10 <= len(message) <= 4000):
-                flash("Plotëso emrin, një email të vlefshëm dhe një mesazh me të paktën 10 karaktere.", "error")
-            else:
-                current_app.logger.info("contact_message_received email=%s name_length=%s message_length=%s", email, len(name), len(message))
-                flash("Faleminderit! Mesazhi juaj u pranua.", "success")
-                return redirect(url_for("main.contact"))
-    return render_template("contact.html")
 
 
 @main_bp.get("/rreth-nesh")

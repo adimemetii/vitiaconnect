@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 
 
 BASE_URL = os.getenv("VITIACONNECT_BASE_URL", "http://127.0.0.1:5000")
-ROUTES = ["/", "/login", "/register", "/harta", "/statistika", "/rreth-nesh", "/pyetje-te-shpeshta", "/kontakt"]
+ROUTES = ["/", "/login", "/register", "/harta", "/statistika", "/rreth-nesh", "/pyetje-te-shpeshta"]
 ADMIN_ROUTES = ["/admin/dashboard", "/admin/harta", "/admin/raportimet", "/admin/raportimet/1", "/admin/aktiviteti"]
 VIEWPORTS = [("mobile", 360, 800), ("tablet", 768, 900), ("desktop", 1280, 900), ("wide", 1920, 1080)]
 OUTPUT = Path(__file__).resolve().parents[1] / "docs" / "screenshots"
