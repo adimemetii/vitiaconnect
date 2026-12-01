@@ -415,6 +415,12 @@ def about():
     return render_template("about.html")
 
 
+@main_bp.get("/kontakt")
+def legacy_contact_redirect():
+    """Keep old bookmarks working without restoring the public contact page."""
+    return redirect(url_for("main.faq"))
+
+
 @main_bp.get("/pyetje-te-shpeshta")
 def faq():
     return render_template("faq.html")
