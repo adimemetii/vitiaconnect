@@ -17,10 +17,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const value = Number(button.dataset.stepButton);
       button.classList.toggle('active', value === step);
       button.classList.toggle('done', value < step);
+      if (value === step) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
     });
     if (progress) progress.style.width = `${((step - 1) / 3) * 100}%`;
     if (step === 2 && !map) initMap();
-    window.scrollTo({ top: document.querySelector('.wizard-shell').offsetTop - 20, behavior: 'smooth' });
+    const wizardShell = document.querySelector('.wizard-shell');
+    const headerHeight = document.querySelector('.site-header')?.getBoundingClientRect().height || 0;
+    const targetTop = wizardShell ? wizardShell.getBoundingClientRect().top + window.scrollY - headerHeight - 16 : 0;
+    window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
   };
 
   document.querySelectorAll('.next-step').forEach(button => button.addEventListener('click', () => {
@@ -30,15 +35,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (step < 4) setStep(step + 1);
   }));
   document.querySelectorAll('.prev-step').forEach(button => button.addEventListener('click', () => setStep(Math.max(1, step - 1))));
+  document.querySelectorAll('[data-step-button]').forEach(button => button.addEventListener('click', () => {
+    const requested = Number(button.dataset.stepButton);
+    if (requested < step) setStep(requested);
+  }));
 
   const file = document.querySelector('#photo');
   const zone = document.querySelector('#upload-zone');
+  let previewUrl;
   file?.addEventListener('change', () => {
     const selected = file.files[0];
     if (!selected) return;
     if (selected.size > 5 * 1024 * 1024) { alert('Fotoja duhet të jetë më e vogël se 5 MB.'); file.value = ''; return; }
     const image = document.querySelector('#photo-preview');
-    image.src = URL.createObjectURL(selected);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(selected);
+    image.src = previewUrl;
     image.style.display = 'block';
     zone.querySelector('.upload-icon').style.display = 'none';
     zone.querySelector('strong').textContent = selected.name;
@@ -50,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     map = VCMap.configure(L.map('report-map').setView(VCMap.center, 13));
     VCMap.addTiles(map);
     VCMap.drawBoundary(map);
+    VCMap.observeSize(map, document.querySelector('#report-map'));
     const setPin = latlng => {
       if (!VCMap.isInside(latlng.lat, latlng.lng)) {
         document.querySelector('#location-message').textContent = 'Zgjidh një pikë brenda Komunës së Vitisë.';
@@ -64,8 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector('#coordinate-readout').textContent = `${latlng.lat.toFixed(5)}°, ${latlng.lng.toFixed(5)}°`;
     };
     map.on('click', event => setPin(event.latlng));
-    setPin(L.latLng(42.321, 21.361));
-    setTimeout(() => map.invalidateSize(), 200);
+    VCMap.loadBoundary().then(() => setPin(L.latLng(42.321, 21.361)));
     document.querySelector('#use-location')?.addEventListener('click', () => navigator.geolocation?.getCurrentPosition(position => {
       const point = L.latLng(position.coords.latitude, position.coords.longitude);
       map.setView(point, 16);
@@ -103,7 +115,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentRequestId !== requestId) return;
         suggestion.textContent = `${classification.category} · ${Math.round(classification.confidence * 100)}%`;
         if (!select.value) select.value = classification.category;
-        const similarResponse = await fetch('/api/similar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.value, description: description.value, category: select.value, latitude: document.querySelector('#latitude').value, longitude: document.querySelector('#longitude').value }), signal: controller.signal });
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        const similarResponse = await fetch('/api/similar', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}) }, body: JSON.stringify({ title: title.value, description: description.value, category: select.value, latitude: document.querySelector('#latitude').value, longitude: document.querySelector('#longitude').value }), signal: controller.signal });
         if (!similarResponse.ok) throw new Error('Similar reports request failed');
         const similar = await similarResponse.json();
         if (currentRequestId !== requestId) return;

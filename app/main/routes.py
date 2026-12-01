@@ -1,27 +1,49 @@
 import hashlib
-import io
 import json
+import math
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from urllib.parse import urlsplit
 
-from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    send_from_directory,
+    session,
+    url_for,
+)
 from flask_login import current_user
 from PIL import Image, UnidentifiedImageError
-from sqlalchemy import or_
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import load_only
 from werkzeug.utils import secure_filename
 
-from ..auth.decorators import admin_required, login_required, session_is_valid
-from ..extensions import db
-from ..models import CATEGORIES, Comment, Message, Report, ReportStatusHistory, STATUS_LABELS, Upvote, User
-from ..services.analytics import dashboard_payload
-from ..services.classifier import classify_report
 from analytics.duplicates import haversine_m
 from analytics.urgency import urgency_score
+
+from ..auth.decorators import login_required, session_is_valid
+from ..extensions import db
+from ..models import (
+    CATEGORIES,
+    Message,
+    Report,
+    ReportStatusHistory,
+    SETTLEMENTS,
+    Upvote,
+    User,
+)
+from ..services.analytics import dashboard_payload, invalidate_dashboard_cache
+from ..services.classifier import classify_report
 
 main_bp = Blueprint("main", __name__)
 _boundary_geometry = None
@@ -51,7 +73,7 @@ def _boundary_contains(lat, lng):
     global _boundary_geometry
     if _boundary_geometry is None:
         try:
-            from shapely.geometry import Point, GeometryCollection, shape
+            from shapely.geometry import GeometryCollection, Point, shape
             path = os.path.join(current_app.root_path, "static", "data", "viti_boundary.geojson")
             with open(path, encoding="utf-8") as boundary_file:
                 payload = json.load(boundary_file)
@@ -74,6 +96,8 @@ def _coords():
         return None, None, "Koordinatat nuk janë të vlefshme."
     if (lat is None) != (lng is None):
         return None, None, "Zgjidhni pikën në hartë ose plotësoni të dyja koordinatat."
+    if lat is not None and (not math.isfinite(lat) or not math.isfinite(lng)):
+        return None, None, "Koordinatat nuk janë të vlefshme."
     if lat is not None and not _boundary_contains(lat, lng):
         return lat, lng, "Kjo pikë duket jashtë kufijve të Komunës së Vitisë."
     return lat, lng, None
@@ -249,7 +273,7 @@ def send_user_message(report_id):
 
 @main_bp.get("/logo.png")
 def logo():
-    return send_file(current_app.root_path + "/static/img/logo.png", mimetype="image/png")
+    return send_file(os.path.join(current_app.root_path, os.pardir, "logo_new.png"), mimetype="image/png", max_age=86400)
 
 
 @main_bp.get("/language/<locale>")
@@ -273,8 +297,9 @@ def report():
         title = " ".join(request.form.get("title", "").split())
         description = " ".join(request.form.get("description", "").split())
         address = " ".join(request.form.get("address_text", "").split())
-        if len(title) < 5 or len(description) < 15 or not address:
-            flash("Plotëso titullin, përshkrimin (minimum 15 karaktere) dhe lokacionin.", "error")
+        village = " ".join(request.form.get("village", "").split())
+        if not (5 <= len(title) <= 180) or not (15 <= len(description) <= 2000) or not address or len(address) > 220 or village not in SETTLEMENTS:
+            flash("Plotëso titullin, përshkrimin, vendbanimin dhe adresën me vlera të vlefshme.", "error")
             return render_template("report.html", form=request.form)
         lat, lng, coordinate_error = _coords()
         if coordinate_error:
@@ -289,12 +314,13 @@ def report():
             flash(photo_error, "error")
             return render_template("report.html", form=request.form)
         similar = _similar_reports(title, description, category, lat, lng)
-        item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(timezone.utc).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=request.form.get("village", "").strip() or address, photo_path=photo, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
+        item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
         db.session.add(item)
         db.session.flush()
-        item.tracking_code = f"VC-{datetime.now(timezone.utc).year}-{item.id:05d}"
+        item.tracking_code = f"VC-{datetime.now(UTC).year}-{item.id:05d}"
         db.session.add(ReportStatusHistory(report_id=item.id, new_status="pending", changed_by=current_user.id, note="Raport i pranuar nga qytetari"))
         db.session.commit()
+        invalidate_dashboard_cache()
         return redirect(url_for("main.report_success", tracking_code=item.tracking_code))
     return render_template("report.html", form={})
 
@@ -304,7 +330,7 @@ def report():
 def report_success(tracking_code):
     item = Report.query.filter_by(tracking_code=tracking_code.upper()).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
-        return render_template("errors/404.html"), 403
+        abort(403)
     return render_template("report_success.html", report=item)
 
 
@@ -326,7 +352,7 @@ def track():
 def report_detail(tracking_code):
     item = Report.query.filter_by(tracking_code=tracking_code.upper()).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
-        return render_template("errors/404.html"), 403
+        abort(403)
     comments = [comment for comment in item.comments if comment.is_public]
     similar = [candidate for candidate in _similar_reports(item.title, item.description, item.category, item.latitude, item.longitude, item.id) if candidate.user_id == current_user.id]
     return render_template("report_detail.html", report=item, comments=comments, similar=similar)
@@ -337,7 +363,7 @@ def report_detail(tracking_code):
 def report_photo(tracking_code):
     item = Report.query.filter_by(tracking_code=tracking_code.upper()).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
-        return render_template("errors/404.html"), 403
+        abort(403)
     if not item.photo_path:
         return render_template("errors/404.html"), 404
     return send_from_directory(str(current_app.config["UPLOAD_FOLDER"]), item.photo_path)
@@ -355,15 +381,21 @@ def my_reports():
 def upvote(report_id):
     if not csrf_valid():
         return jsonify({"error": "CSRF token i pavlefshëm"}), 400
-    item = Report.query.get_or_404(report_id)
+    item = Report.query.with_for_update().filter_by(id=report_id).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
         return jsonify({"error": "Nuk ke qasje në këtë raportim."}), 403
     voter_key = hashlib.sha256(f"{report_id}:{request.remote_addr or current_user.id}".encode()).hexdigest()
     if Upvote.query.filter_by(report_id=report_id, voter_key=voter_key).first():
         return jsonify({"ok": False, "upvotes": item.upvotes, "message": "E ke mbështetur tashmë këtë raportim."})
-    item.upvotes += 1
+    item.upvotes = (item.upvotes or 0) + 1
     db.session.add(Upvote(report_id=report_id, voter_key=voter_key))
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        item = db.get_or_404(Report, report_id)
+        return jsonify({"ok": False, "upvotes": item.upvotes, "message": "E ke mbështetur tashmë këtë raportim."})
+    invalidate_dashboard_cache()
     return jsonify({"ok": True, "upvotes": item.upvotes})
 
 
@@ -374,7 +406,8 @@ def public_map():
 
 @main_bp.get("/statistika")
 def public_stats():
-    return render_template("stats.html", data=dashboard_payload())
+    admin_view = current_user.is_authenticated and current_user.role == "admin" and session_is_valid()
+    return render_template("stats.html", data=dashboard_payload(), admin_layout=admin_view)
 
 
 @main_bp.route("/kontakt", methods=["GET", "POST"])
@@ -383,8 +416,15 @@ def contact():
         if not csrf_valid():
             flash("Sesioni skadoi. Provo përsëri.", "error")
         else:
-            flash("Faleminderit! Mesazhi juaj u pranua.", "success")
-            return redirect(url_for("main.contact"))
+            name = " ".join(request.form.get("name", "").split())
+            email = request.form.get("email", "").strip().lower()
+            message = " ".join(request.form.get("message", "").split())
+            if len(name) < 2 or len(name) > 160 or "@" not in email or len(email) > 180 or not (10 <= len(message) <= 4000):
+                flash("Plotëso emrin, email-in dhe një mesazh të vlefshëm.", "error")
+            else:
+                current_app.logger.info("contact_message_received email=%s name_length=%s message_length=%s", email, len(name), len(message))
+                flash("Faleminderit! Mesazhi juaj u pranua.", "success")
+                return redirect(url_for("main.contact"))
     return render_template("contact.html")
 
 
@@ -396,6 +436,15 @@ def about():
 @main_bp.get("/pyetje-te-shpeshta")
 def faq():
     return render_template("faq.html")
+
+
+@main_bp.get("/favicon.png")
+def favicon():
+    return send_file(
+        os.path.join(current_app.root_path, os.pardir, "favicon_new.png"),
+        mimetype="image/png",
+        max_age=86400,
+    )
 
 
 @main_bp.get("/manifest.json")
@@ -421,4 +470,4 @@ def health():
     except Exception:
         database = "unavailable"
         db.session.rollback()
-    return jsonify({"status": "ok", "service": "VitiaConnect", "database": database})
+    return jsonify({"status": "ok" if database == "connected" else "degraded", "service": "VitiaConnect", "database": database}), (200 if database == "connected" else 503)

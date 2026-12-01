@@ -2,7 +2,6 @@
 import json
 from pathlib import Path
 
-
 _LOCALES = Path(__file__).with_name("locales")
 
 

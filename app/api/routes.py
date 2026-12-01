@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from flask_login import current_user
 from sqlalchemy.orm import load_only
 
@@ -9,6 +9,11 @@ from ..services.analytics import dashboard_payload
 from ..services.classifier import classify_report
 
 api_bp = Blueprint("api", __name__)
+
+
+def _csrf_valid():
+    token = request.headers.get("X-CSRFToken") or request.form.get("csrf_token")
+    return bool(token and token == session.get("csrf_token"))
 
 
 @api_bp.get("/stats")
@@ -45,6 +50,8 @@ def classify():
 @api_bp.post("/similar")
 @login_required
 def similar():
+    if not _csrf_valid():
+        return jsonify({"error": "CSRF token i pavlefshëm"}), 400
     payload = request.get_json(silent=True) or {}
     result = classify_report(payload.get("title", ""), payload.get("description", ""))
     items = _similar_reports(payload.get("title", ""), payload.get("description", ""), payload.get("category") or result["category"], payload.get("latitude"), payload.get("longitude"))

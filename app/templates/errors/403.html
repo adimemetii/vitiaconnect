@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Qasje e refuzuar · VitiaConnect{% endblock %}
+{% block content %}
+<section class="error-page container" aria-labelledby="error-title">
+  <span class="error-code">403</span>
+  <h1 id="error-title">Kjo hapësirë<br>nuk është për ty.</h1>
+  <p>Nuk ke leje për ta parë këtë përmbajtje. Nëse mendon se është gabim, hyr me llogarinë e duhur.</p>
+  <a class="button button-primary" href="{{ url_for('main.index') }}">Kthehu në kryefaqe →</a>
+</section>
+{% endblock %}

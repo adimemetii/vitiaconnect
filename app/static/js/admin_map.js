@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const map = VCMap.configure(L.map(element).setView(VCMap.center, 13));
     VCMap.addTiles(map);
     VCMap.drawBoundary(map);
+    VCMap.observeSize(map, element);
     const layers = [];
     const colors = { pending: '#f59e0b', in_review: '#2563eb', in_progress: '#0f9f9a', resolved: '#16a34a', rejected: '#dc2626' };
     const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
@@ -24,7 +25,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         layers.push(marker);
       });
     };
-    document.querySelectorAll('#map-search,#map-category,#map-status').forEach(input => input.addEventListener('input', render));
+    document.querySelectorAll('#map-search').forEach(input => input.addEventListener('input', render));
+    document.querySelectorAll('#map-category,#map-status').forEach(input => input.addEventListener('change', render));
     document.querySelector('#reset-filters')?.addEventListener('click', () => { document.querySelectorAll('#map-search,#map-category,#map-status').forEach(input => { input.value = ''; }); render(); });
     render();
   } catch (error) {

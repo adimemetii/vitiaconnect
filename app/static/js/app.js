@@ -18,8 +18,13 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(tick);
   });
 
-  document.querySelectorAll('[data-dismiss]').forEach(button => button.addEventListener('click', () => button.parentElement.remove()));
-  setTimeout(() => document.querySelectorAll('[data-toast]').forEach(element => element.remove()), 6500);
+  const dismissToast = toast => {
+    if (!toast || toast.classList.contains('is-leaving')) return;
+    toast.classList.add('is-leaving');
+    setTimeout(() => toast.remove(), 240);
+  };
+  document.querySelectorAll('[data-dismiss]').forEach(button => button.addEventListener('click', () => dismissToast(button.closest('.toast'))));
+  setTimeout(() => document.querySelectorAll('.toast').forEach(dismissToast), 4700);
 
   const readCookie = name => document.cookie.split('; ').find(value => value.startsWith(name + '='))?.split('=')[1];
   const savedTheme = localStorage.getItem('vc-theme') || readCookie('vc-theme');
@@ -58,12 +63,31 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.main-nav a').forEach(link => link.addEventListener('click', () => document.querySelector('.main-nav')?.classList.remove('mobile-open')));
 
   document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
+    const label = button.querySelector('.copy-label');
+    const originalHtml = button.innerHTML;
+    const originalLabel = label?.textContent || button.textContent.trim();
     try {
-      await navigator.clipboard.writeText(button.dataset.copy);
-      const old = button.textContent;
-      button.textContent = 'U kopjua';
-      setTimeout(() => { button.textContent = old; }, 1700);
-    } catch (error) { /* clipboard is optional */ }
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(button.dataset.copy);
+      else {
+        const helper = document.createElement('textarea');
+        helper.value = button.dataset.copy;
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand('copy');
+        helper.remove();
+      }
+      if (label) label.textContent = 'U kopjua ✓';
+      else button.textContent = 'U kopjua ✓';
+      button.classList.add('is-copied');
+      setTimeout(() => {
+        button.innerHTML = originalHtml;
+        button.classList.remove('is-copied');
+      }, 2000);
+    } catch (error) {
+      if (label) label.textContent = originalLabel;
+    }
   }));
 
   document.querySelector('[data-upvote]')?.addEventListener('click', async event => {

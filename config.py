@@ -31,7 +31,7 @@ def mysql_url():
         if not explicit.startswith(("mysql+pymysql://", "mariadb+pymysql://")):
             raise RuntimeError("VitiaConnect requires a MySQL/MariaDB DATABASE_URL.")
         return explicit
-    host = os.getenv("DB_HOST", "localhost")
+    host = os.getenv("DB_HOST", "127.0.0.1")
     port = os.getenv("DB_PORT", "3306")
     name = os.getenv("DB_NAME", "vitiaconnect")
     user = os.getenv("DB_USER", "root")
@@ -51,6 +51,10 @@ class Config:
     }
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = _bool("COOKIE_SECURE", False)
+    SESSION_REFRESH_EACH_REQUEST = True
+    PERMANENT_SESSION_LIFETIME = int(os.getenv("SESSION_HOURS", "8")) * 3600
+    MAX_FORM_MEMORY_SIZE = 512 * 1024
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_MB", "5")) * 1024 * 1024
     # Keep user photos outside Flask's public static directory; access goes through an ownership-checked route.
     UPLOAD_FOLDER = BASE_DIR / "uploads"

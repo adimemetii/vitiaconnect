@@ -1,10 +1,9 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import wraps
 
 from flask import flash, redirect, request, session, url_for
 from flask_login import current_user
 
-from ..extensions import db
 from ..models import UserSession
 
 
@@ -18,8 +17,8 @@ def session_is_valid():
         return False
     expires_at = record.expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    if expires_at <= datetime.now(timezone.utc):
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at <= datetime.now(UTC):
         session.clear()
         return False
     return True

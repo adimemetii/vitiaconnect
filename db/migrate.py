@@ -1,6 +1,6 @@
 """Inspect the existing MySQL schema, then apply the idempotent schema.sql."""
-from pathlib import Path
 import sys
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

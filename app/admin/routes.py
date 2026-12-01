@@ -1,20 +1,44 @@
 import csv
 import io
-import subprocess
-import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
-from flask import Blueprint, current_app, flash, jsonify, make_response, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    flash,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload, load_only
 
 from ..auth.decorators import admin_required
 from ..extensions import db
-from ..models import ActivityLog, Comment, Message, Report, ReportStatusHistory, STATUS_LABELS, STATUSES, User
-from ..services.analytics import dashboard_payload
+from ..models import (
+    STATUS_LABELS,
+    STATUSES,
+    ActivityLog,
+    Comment,
+    Message,
+    Report,
+    ReportStatusHistory,
+    User,
+)
+from ..services.analytics import dashboard_payload, invalidate_dashboard_cache
 
 admin_bp = Blueprint("admin", __name__)
+
+ACTION_LABELS = {
+    "status_change": "Statusi u ndryshua",
+    "bulk_status_change": "Statuset u ndryshuan në grup",
+    "message_sent": "Mesazh i dërguar",
+    "note_added": "Shënim i shtuar",
+}
 
 
 def _csrf_ok():
@@ -36,6 +60,22 @@ def _admin_back_url(fallback):
 
 def _log(action, details=""):
     db.session.add(ActivityLog(admin_id=session.get("user_id"), action=action, details=details, ip=request.remote_addr))
+
+
+def _export_rows():
+    rows = []
+    for item in Report.query.options(joinedload(Report.user)).order_by(Report.created_at.desc()).all():
+        rows.append({
+            "ID": item.id,
+            "Kodi": item.tracking_code,
+            "Përdoruesi": item.user.username if item.user else "",
+            "Titulli": item.title,
+            "Kategoria": item.category,
+            "Statusi": item.status_label,
+            "Urgjenca": item.urgency_score,
+            "Krijuar": item.created_at.isoformat() if item.created_at else "",
+        })
+    return rows
 
 
 @admin_bp.get("/login")
@@ -101,7 +141,8 @@ def dashboard():
 @admin_bp.get("/raportimet")
 @admin_required
 def reports():
-    return dashboard()
+    # Keep old bookmarks working while consolidating reports into Pasqyra.
+    return redirect(url_for("admin.dashboard"), code=301)
 
 
 @admin_bp.get("/harta")
@@ -113,7 +154,7 @@ def map_view():
 @admin_bp.get("/raportimet/<int:report_id>")
 @admin_required
 def report_detail(report_id):
-    return render_template("admin/report_detail.html", admin_layout=True, report=Report.query.get_or_404(report_id))
+    return render_template("admin/report_detail.html", admin_layout=True, report=db.get_or_404(Report, report_id))
 
 
 @admin_bp.post("/raportimet/<int:report_id>/status")
@@ -121,19 +162,25 @@ def report_detail(report_id):
 def update_status(report_id):
     if not _csrf_ok():
         return jsonify({"error": "CSRF token i pavlefshëm"}), 400
-    item = Report.query.get_or_404(report_id)
+    item = db.get_or_404(Report, report_id)
     new_status = request.form.get("status", "").strip()
     if new_status not in STATUSES:
         return jsonify({"error": "Status i pavlefshëm"}), 400
     old_status = item.status
+    if old_status == new_status:
+        if request.is_json or request.headers.get("Accept", "").startswith("application/json"):
+            return jsonify({"ok": True, "report": item.to_dict(include_private=True), "message": "Statusi është tashmë i njëjtë."})
+        flash("Statusi është tashmë i njëjtë.", "warning")
+        return redirect(_admin_back_url(url_for("admin.report_detail", report_id=item.id)))
     item.status = new_status
-    item.updated_at = datetime.now(timezone.utc)
+    item.updated_at = datetime.now(UTC)
     note = request.form.get("note", "Përditësim nga administrata").strip()[:500]
     db.session.add(ReportStatusHistory(report_id=item.id, old_status=old_status, new_status=new_status, changed_by=session["user_id"], note=note))
     if item.user_id != session.get("user_id"):
         db.session.add(Message(report_id=item.id, sender_id=session["user_id"], recipient_id=item.user_id, body=f"Statusi i raportimit {item.tracking_code} u ndryshua në: {STATUS_LABELS[new_status]}. {note}".strip()))
     _log("status_change", f"{item.tracking_code}: {old_status} → {new_status}")
     db.session.commit()
+    invalidate_dashboard_cache()
     from ..services.notifications import send_status_email
     send_status_email(item)
     if request.is_json or request.headers.get("Accept", "").startswith("application/json"):
@@ -142,13 +189,50 @@ def update_status(report_id):
     return redirect(_admin_back_url(url_for("admin.report_detail", report_id=item.id)))
 
 
+@admin_bp.post("/raportimet/bulk-status")
+@admin_required
+def bulk_status():
+    if not _csrf_ok():
+        flash("Sesioni skadoi. Rifresko faqen dhe provo përsëri.", "error")
+        return redirect(_admin_back_url(url_for("admin.dashboard")))
+    new_status = request.form.get("status", "").strip()
+    if new_status not in STATUSES:
+        flash("Status i pavlefshëm.", "error")
+        return redirect(_admin_back_url(url_for("admin.dashboard")))
+    ids = []
+    for value in request.form.getlist("report_ids"):
+        try:
+            ids.append(int(value))
+        except (TypeError, ValueError):
+            continue
+    if not ids:
+        flash("Zgjidh të paktën një raportim.", "warning")
+        return redirect(_admin_back_url(url_for("admin.dashboard")))
+    changed = 0
+    for item in Report.query.filter(Report.id.in_(ids)).all():
+        old_status = item.status
+        if old_status == new_status:
+            continue
+        item.status = new_status
+        item.updated_at = datetime.now(UTC)
+        db.session.add(ReportStatusHistory(report_id=item.id, old_status=old_status, new_status=new_status, changed_by=session["user_id"], note="Përditësim në grup nga administrata"))
+        if item.user_id != session.get("user_id"):
+            db.session.add(Message(report_id=item.id, sender_id=session["user_id"], recipient_id=item.user_id, body=f"Statusi i raportimit {item.tracking_code} u ndryshua në: {STATUS_LABELS[new_status]}."))
+        _log("bulk_status_change", f"{item.tracking_code}: {old_status} → {new_status}")
+        changed += 1
+    db.session.commit()
+    invalidate_dashboard_cache()
+    flash(f"{changed} raportime u përditësuan.", "success" if changed else "warning")
+    return redirect(_admin_back_url(url_for("admin.dashboard")))
+
+
 @admin_bp.post("/raportimet/<int:report_id>/message")
 @admin_required
 def send_message(report_id):
     if not _csrf_ok():
         flash("Sesioni skadoi.", "error")
         return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
-    item = Report.query.get_or_404(report_id)
+    item = db.get_or_404(Report, report_id)
     body = " ".join(request.form.get("body", "").split())
     if body:
         db.session.add(Message(report_id=item.id, sender_id=session["user_id"], recipient_id=item.user_id, body=body[:4000]))
@@ -175,35 +259,71 @@ def add_note(report_id):
     return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
 
 
-@admin_bp.post("/analitika/ritrajno")
-@admin_required
-def retrain():
-    try:
-        result = subprocess.run([sys.executable, "-m", "analytics.train"], cwd=str(current_app.root_path + "/.."), capture_output=True, text=True, timeout=90)
-        message = "Modeli u ritrajnua me sukses." if result.returncode == 0 else "Ritrajnimi kërkon varësitë e analytics."
-    except Exception:
-        message = "Ritrajnimi nuk u ekzekutua; klasifikuesi fallback vazhdon të funksionojë."
-    _log("model_retrain", message)
-    db.session.commit()
-    flash(message, "success" if "sukses" in message else "warning")
-    return redirect(url_for("admin.dashboard"))
-
-
 @admin_bp.get("/aktiviteti")
 @admin_required
 def activity():
-    return render_template("admin/activity.html", admin_layout=True, logs=ActivityLog.query.order_by(ActivityLog.created_at.desc()).limit(150).all())
+    return render_template("admin/activity.html", admin_layout=True, logs=ActivityLog.query.order_by(ActivityLog.created_at.desc()).limit(150).all(), action_labels=ACTION_LABELS)
 
 
 @admin_bp.get("/export.csv")
 @admin_required
 def export_csv():
-    output = io.StringIO()
+    output = io.StringIO(newline="")
     writer = csv.writer(output)
-    writer.writerow(["ID", "Kodi", "Përdoruesi", "Titulli", "Kategoria", "Statusi", "Urgjenca", "Krijuar"])
-    for item in Report.query.order_by(Report.created_at.desc()).all():
-        writer.writerow([item.id, item.tracking_code, item.user.username if item.user else "", item.title, item.category, item.status_label, item.urgency_score, item.created_at.isoformat() if item.created_at else ""])
-    response = make_response(output.getvalue())
+    rows = _export_rows()
+    writer.writerow(list(rows[0].keys()) if rows else ["ID", "Kodi", "Përdoruesi", "Titulli", "Kategoria", "Statusi", "Urgjenca", "Krijuar"])
+    writer.writerows([list(row.values()) for row in rows])
+    response = make_response("\ufeff" + output.getvalue())
     response.headers["Content-Type"] = "text/csv; charset=utf-8"
     response.headers["Content-Disposition"] = "attachment; filename=vitiaconnect-raportime.csv"
+    return response
+
+
+@admin_bp.get("/export.xlsx")
+@admin_required
+def export_xlsx():
+    try:
+        import pandas as pd
+    except ImportError:
+        return jsonify({"error": "Eksporti Excel kërkon paketën openpyxl."}), 503
+    output = io.BytesIO()
+    try:
+        with pd.ExcelWriter(output, engine="openpyxl") as writer:
+            pd.DataFrame(_export_rows()).to_excel(writer, index=False, sheet_name="Raportimet")
+    except ImportError:
+        return jsonify({"error": "Eksporti Excel kërkon paketën openpyxl."}), 503
+    response = make_response(output.getvalue())
+    response.headers["Content-Type"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    response.headers["Content-Disposition"] = "attachment; filename=vitiaconnect-raportime.xlsx"
+    return response
+
+
+@admin_bp.get("/export.pdf")
+@admin_required
+def export_pdf():
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import SimpleDocTemplate, Spacer, Table, TableStyle, Paragraph
+    except ImportError:
+        return jsonify({"error": "Eksporti PDF kërkon paketën reportlab."}), 503
+    output = io.BytesIO()
+    document = SimpleDocTemplate(output, pagesize=landscape(A4), leftMargin=24, rightMargin=24, topMargin=24, bottomMargin=24)
+    styles = getSampleStyleSheet()
+    rows = _export_rows()
+    headers = ["ID", "Kodi", "Përdoruesi", "Titulli", "Kategoria", "Statusi", "Urgjenca", "Krijuar"]
+    data = [headers] + [[str(row.get(key, ""))[:80] for key in headers] for row in rows]
+    table = Table(data, repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#9FA1FF")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#1E1F3B")),
+        ("GRID", (0, 0), (-1, -1), .25, colors.HexColor("#DCE0F0")),
+        ("FONTSIZE", (0, 0), (-1, -1), 7),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    document.build([Paragraph("VitiaConnect · Raportimet", styles["Title"]), Spacer(1, 12), table])
+    response = make_response(output.getvalue())
+    response.headers["Content-Type"] = "application/pdf"
+    response.headers["Content-Disposition"] = "attachment; filename=vitiaconnect-raportime.pdf"
     return response

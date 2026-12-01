@@ -1,1 +1,23 @@
-{% extends 'base.html' %}{% block title %}Statistika publike · VitiaConnect{% endblock %}{% block content %}<section class="stats-page container"><div class="page-heading"><div><span class="eyebrow">Të dhëna të hapura</span><h1>Viti në shifra</h1><p>Një pamje e qartë e problemeve dhe progresit të komunës.</p></div><span class="data-updated">Përditësuar tani · live</span></div><div class="public-kpis"><div class="kpi-card"><small>Raportime gjithsej</small><strong>{{ data.total }}</strong><span class="kpi-trend positive">↗ në komunitet</span></div><div class="kpi-card"><small>Shkalla e zgjidhjes</small><strong>{{ data.resolution_rate }}%</strong><span class="kpi-trend positive">↗ transparencë</span></div><div class="kpi-card"><small>Koha mesatare</small><strong>{{ data.avg_resolution_hours }}<em>h</em></strong><span class="kpi-trend">nga raportimi te zgjidhja</span></div><div class="kpi-card"><small>Raportime urgente</small><strong>{{ data.urgent }}</strong><span class="kpi-trend coral">kërkojnë vëmendje</span></div></div><div class="charts-grid"><div class="card chart-card wide"><div class="card-title"><div><span class="eyebrow">Ritmi i raportimeve</span><h2>14 ditët e fundit</h2></div></div><div id="public-trend" class="chart"></div></div><div class="card chart-card"><div class="card-title"><div><span class="eyebrow">Statusi aktual</span><h2>Ku jemi sot?</h2></div></div><div id="public-status" class="chart"></div></div></div></section>{% endblock %}{% block scripts %}<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script><script>window.PUBLIC_STATS={{ data|tojson }};</script><script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Statistika publike · VitiaConnect{% endblock %}
+
+{% macro stats_view() %}
+<section class="stats-page container">
+  <div class="page-heading"><div><span class="eyebrow">Të dhëna të hapura</span><h1>Vitia në shifra</h1><p>Një pamje e qartë e problemeve dhe progresit të komunës.</p></div><span class="data-updated">Përditësuar tani · live</span></div>
+  <div class="public-kpis"><div class="kpi-card"><small>Raportime gjithsej</small><strong>{{ data.total }}</strong><span class="kpi-trend positive">↗ në komunitet</span></div><div class="kpi-card"><small>Shkalla e zgjidhjes</small><strong>{{ data.resolution_rate }}%</strong><span class="kpi-trend positive">↗ transparencë</span></div><div class="kpi-card"><small>Koha mesatare</small><strong>{{ data.avg_resolution_hours }}<em>h</em></strong><span class="kpi-trend">nga raportimi te zgjidhja</span></div><div class="kpi-card"><small>Raportime urgente</small><strong>{{ data.urgent }}</strong><span class="kpi-trend coral">kërkojnë vëmendje</span></div></div>
+  <div class="charts-grid"><div class="card chart-card wide"><div class="card-title"><div><span class="eyebrow">Ritmi i raportimeve</span><h2>14 ditët e fundit</h2></div></div><div id="public-trend" class="chart"></div></div><div class="card chart-card"><div class="card-title"><div><span class="eyebrow">Statusi aktual</span><h2>Ku jemi sot?</h2></div></div><div id="public-status" class="chart"></div></div></div>
+</section>
+{% endmacro %}
+
+{% block content %}
+  {% if admin_layout|default(false) %}
+  <div class="admin-shell">
+    {% set active = 'stats' %}{% set unresolved = data.unresolved %}{% include 'admin/_sidebar.html' %}
+    <section class="admin-content stats-admin-content">{{ stats_view() }}</section>
+  </div>
+  {% else %}
+    {{ stats_view() }}
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script><script>window.PUBLIC_STATS={{ data|tojson }};</script><script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}

@@ -1,7 +1,16 @@
-from datetime import datetime, timedelta, timezone
 import secrets
+from datetime import UTC, datetime, timedelta
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask_login import current_user, login_user, logout_user
 from sqlalchemy import or_
 
@@ -27,7 +36,7 @@ def _csrf_ok():
 
 def _start_session(user):
     token = secrets.token_urlsafe(48)
-    record = UserSession(user_id=user.id, session_token=token, expires_at=datetime.now(timezone.utc) + timedelta(hours=current_app.config.get("SESSION_HOURS", 8)))
+    record = UserSession(user_id=user.id, session_token=token, expires_at=datetime.now(UTC) + timedelta(hours=current_app.config.get("SESSION_HOURS", 8)))
     db.session.add(record)
     db.session.flush()
     session.clear()

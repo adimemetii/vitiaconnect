@@ -1,5 +1,27 @@
 # VitiaConnect
 
+## Testim dhe auditim responsive
+
+```powershell
+python -m unittest -v
+python -m py_compile run.py init_db.py db/migrate.py db/seed_admin.py
+```
+
+Për auditim me Playwright, pasi të jetë instaluar paketa dhe Chromium:
+
+```powershell
+python -m playwright install chromium
+python scripts/playwright_audit.py
+```
+
+Script-i kontrollon faqet publike në 360, 768, 1280 dhe 1920 px, mbledh warnings/errors të konsolës dhe ruan screenshot-et te `docs/screenshots/`. Përmbledhja e auditimit ndodhet te [AUDIT.md](AUDIT.md), ndërsa ndryshimet te [CHANGELOG.md](CHANGELOG.md).
+
+## Eksportet dhe deploy
+
+Admini ka CSV, Excel dhe PDF. Për Excel/PDF instalohen `openpyxl` dhe `reportlab` nga `requirements.txt`.
+
+Për Render përdoret `render.yaml` dhe `gunicorn wsgi:app`. Në Aiven krijohet MySQL/MariaDB, pastaj `DATABASE_URL` vendoset si secret në Render. Vendos gjithashtu `SECRET_KEY`, `COOKIE_SECURE=true` dhe një `ADMIN_PASSWORD` të ri në production; kredenciali development i adminit është `admin / admini123`.
+
 VitiaConnect është platforma responsive e Komunës së Vitisë për raportimin, gjurmimin dhe menaxhimin e problemeve komunale. Ndërfaqja është në shqip dhe përfshin hartë publike, panel qytetari, mesazhe, dashboard administrativ, PWA, dark mode dhe layout mobile-first.
 
 ## Funksionalitetet

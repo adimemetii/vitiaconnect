@@ -1,11 +1,11 @@
-from datetime import datetime
 import secrets
+from datetime import datetime
 
 from flask import session
 from flask_login import current_user
 
-from ..models import CATEGORIES, SETTLEMENTS, STATUS_LABELS, Message
 from ..i18n import translate
+from ..models import CATEGORIES, SETTLEMENTS, STATUS_LABELS, Message
 
 
 def register_context_processors(app):

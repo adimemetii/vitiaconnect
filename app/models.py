@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import bcrypt
 from flask_login import UserMixin
@@ -8,7 +8,7 @@ from .extensions import db
 
 
 def utcnow():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 CATEGORIES = [
@@ -155,7 +155,9 @@ class Message(db.Model):
         Index("ix_messages_recipient", "recipient_id"),
         Index("ix_messages_report", "report_id"),
     )
-    id = db.Column(db.BigInteger, primary_key=True)
+    # SQLite (used by the isolated test suite) only auto-increments an INTEGER
+    # rowid; MySQL keeps the production BIGINT-compatible definition.
+    id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True, autoincrement=True)
     report_id = db.Column(db.Integer, db.ForeignKey("reports.id", ondelete="CASCADE"), nullable=False)
     sender_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     recipient_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)

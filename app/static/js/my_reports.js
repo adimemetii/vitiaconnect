@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const map = VCMap.configure(L.map(element).setView(VCMap.center, 13));
     VCMap.addTiles(map);
     VCMap.drawBoundary(map);
+    VCMap.observeSize(map, element);
     const bounds = [];
     reports.forEach(report => {
       if (report.latitude == null || report.longitude == null) return;
@@ -18,6 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       bounds.push([report.latitude, report.longitude]);
     });
     if (bounds.length > 1) map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
+    else if (bounds.length === 1) map.setView(bounds[0], 15);
   } catch (error) {
     element.textContent = 'Harta nuk mund të ngarkohet tani. Provo përsëri.';
   }

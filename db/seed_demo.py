@@ -1,14 +1,14 @@
 import argparse
+import sys
 from datetime import timedelta
 from pathlib import Path
 from random import Random
-import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import create_app
 from app.extensions import db
-from app.models import Report, ReportStatusHistory, User, CATEGORIES, utcnow
+from app.models import CATEGORIES, Report, ReportStatusHistory, User, utcnow
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--reset", action="store_true")

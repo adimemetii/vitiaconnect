@@ -1,13 +1,32 @@
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+from threading import Lock
+import time
 
 from sqlalchemy.orm import load_only
 
-from ..models import Report, STATUS_LABELS
 from analytics.hotspots import find_hotspots
 
+from ..models import STATUS_LABELS, Report
 
-def dashboard_payload():
+
+_CACHE_TTL_SECONDS = 20
+_cache = {"expires": 0.0, "payload": None}
+_cache_lock = Lock()
+
+
+def invalidate_dashboard_cache():
+    with _cache_lock:
+        _cache["expires"] = 0.0
+        _cache["payload"] = None
+
+
+def dashboard_payload(force_refresh=False):
+    now_monotonic = time.monotonic()
+    with _cache_lock:
+        if not force_refresh and _cache["payload"] is not None and _cache["expires"] > now_monotonic:
+            return deepcopy(_cache["payload"])
     reports = Report.query.options(load_only(
         Report.id, Report.category, Report.status, Report.urgency_score,
         Report.latitude, Report.longitude, Report.village,
@@ -15,7 +34,7 @@ def dashboard_payload():
     )).order_by(Report.created_at.desc()).all()
     status_counts = Counter(r.status for r in reports)
     category_counts = Counter(r.category for r in reports)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     resolved = [r for r in reports if r.status == "resolved" and r.created_at and r.updated_at]
     avg_hours = round(sum((r.updated_at - r.created_at).total_seconds() / 3600 for r in resolved) / len(resolved), 1) if resolved else 0
     daily = []
@@ -24,7 +43,7 @@ def dashboard_payload():
         daily.append({"date": day.isoformat(), "label": day.strftime("%d %b"), "count": sum(1 for r in reports if r.created_at and r.created_at.date() == day)})
     villages = Counter(r.village for r in reports if r.village)
     total = len(reports)
-    return {
+    payload = {
         "total": total, "today": sum(1 for r in reports if r.created_at and r.created_at.date() == now.date()),
         "unresolved": sum(1 for r in reports if r.status not in {"resolved", "rejected"}),
         "resolved": status_counts.get("resolved", 0), "urgent": sum(1 for r in reports if (r.urgency_score or 0) >= 75),
@@ -38,3 +57,7 @@ def dashboard_payload():
         "hotspots": find_hotspots(reports),
         "recent": [{"id": r.id, "category": r.category, "status": r.status, "status_label": r.status_label, "created_at": r.created_at.isoformat() if r.created_at else None} for r in reports[:8]],
     }
+    with _cache_lock:
+        _cache["payload"] = deepcopy(payload)
+        _cache["expires"] = time.monotonic() + _CACHE_TTL_SECONDS
+    return payload

@@ -4,10 +4,10 @@ from pathlib import Path
 import pandas as pd
 from joblib import dump
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import classification_report, accuracy_score
+from sklearn.pipeline import FeatureUnion, Pipeline
 
 DATA = Path(__file__).resolve().parent / "data" / "seed_training.csv"
 MODEL = Path(__file__).resolve().parent / "model.joblib"

@@ -126,7 +126,7 @@ body[data-theme="dark"] .leaflet-control-zoom a, body[data-theme="dark"] .leafle
   .admin-shell { display: block; }
   .admin-sidebar { position: static; width: auto; min-height: auto; }
   .admin-sidebar nav { display: flex; flex-wrap: wrap; gap: 6px; }
-  .admin-sidebar nav a, .admin-sidebar nav form { flex: 1 1 150px; }
+  .admin-sidebar nav a { flex: 1 1 150px; }
   .admin-content { padding: 24px 16px 90px; }
   .admin-chart-grid, .admin-bottom-grid { grid-template-columns: 1fr; }
   .admin-table-wrap { overflow-x: auto; }

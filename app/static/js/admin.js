@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const muted = css('--muted') || '#6b7b8f';
       const line = css('--line') || '#dfe8f0';
       const brand = css('--brand-600') || '#1769aa';
-      const teal = css('--teal') || '#0f9f9a';
+      const teal = '#7b7fdb';
       const smallScreen = window.innerWidth < 600;
       const base = { paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter', color: muted, size: 10 }, margin: { l: 40, r: 12, t: 10, b: smallScreen ? 52 : 34 }, xaxis: { showgrid: false, color: muted, automargin: true }, yaxis: { gridcolor: line, zeroline: false, color: muted, dtick: 1, tickformat: 'd', rangemode: 'tozero', automargin: true } };
       const daily = data.daily || [];
@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (error) error.hidden = true;
       const renders = [];
       if (daily.length) renders.push(Plotly.react('admin-trend', [{ x: daily.map(item => item.label), y: daily.map(item => item.count), type: 'scatter', mode: 'lines+markers', line: { color: brand, width: 3, shape: 'spline' }, marker: { size: 6, color: ink, line: { color: brand, width: 2 } }, fill: 'tozeroy', fillcolor: 'rgba(23,105,170,.12)' }], { ...base, xaxis: { ...base.xaxis, tickmode: 'auto', nticks: smallScreen ? 5 : 10, tickangle: smallScreen ? -38 : 0 } }, { displayModeBar: false, responsive: true }));
-      if (categories.length) renders.push(Plotly.react('admin-category', [{ x: categories.map(item => item.value), y: categories.map(item => item.label), type: 'bar', orientation: 'h', marker: { color: teal }, hovertemplate: '%{y}: %{x}<extra></extra>' }], { ...base, margin: { l: smallScreen ? 100 : 125, r: 12, t: 10, b: 30 }, xaxis: { ...base.xaxis, dtick: 1, tickformat: 'd', rangemode: 'tozero' }, yaxis: { ...base.yaxis, dtick: 1, showgrid: false } }, { displayModeBar: false, responsive: true }));
+      if (categories.length) renders.push(Plotly.react('admin-category', [{ x: categories.map(item => item.value), y: categories.map(item => item.label), type: 'bar', orientation: 'h', marker: { color: teal, line: { color: brand, width: 1 } }, text: categories.map(item => item.value), textposition: 'outside', cliponaxis: false, hovertemplate: '%{y}: %{x}<extra></extra>' }], { ...base, margin: { l: smallScreen ? 150 : 165, r: 24, t: 10, b: 30 }, xaxis: { ...base.xaxis, dtick: 1, tickformat: 'd', rangemode: 'tozero' }, yaxis: { ...base.yaxis, type: 'category', automargin: true, showgrid: false } }, { displayModeBar: false, responsive: true }));
       if (statuses.length) renders.push(Plotly.react('admin-status', [{ labels: statuses.map(item => item.label), values: statuses.map(item => item.value), type: 'pie', hole: .65, marker: { colors: ['#f59e0b', brand, teal, '#159b83', '#d55f4b'] }, textinfo: 'none' }], { ...base, showlegend: false, margin: { l: 0, r: 0, t: 0, b: 0 } }, { displayModeBar: false, responsive: true }));
       Promise.all(renders).then(finish).catch(showError);
     } catch (_error) {

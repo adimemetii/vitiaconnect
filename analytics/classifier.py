@@ -1,5 +1,5 @@
-from pathlib import Path
 from functools import lru_cache
+from pathlib import Path
 
 MODEL_PATH = Path(__file__).resolve().parent / "model.joblib"
 KEYWORDS = {

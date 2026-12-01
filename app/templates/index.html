@@ -4,8 +4,8 @@
 <section class="hero container">
   <div class="hero-copy reveal">
     <div class="eyebrow"><span class="pulse-dot"></span> Platforma digjitale e Komunës së Vitisë</div>
-    <h1>Viti më i mirë<br>fillon me <span>zërin tënd.</span></h1>
-    <p class="hero-lead">Raporto një problem në lagjen tënde, ndiq statusin dhe komuniko drejtpërdrejt me ekipin që kujdeset për të.</p>
+    <h1>Vitia, qytet i zgjuar<br><span>ku çdo zë dëgjohet.</span></h1>
+    <p class="hero-lead">Teknologjia moderne e lidh zërin e qytetarëve me veprimin e komunës — për një Viti më të zgjuar, më të shpejtë dhe më transparente.</p>
     <div class="hero-actions">
       {% if current_user.is_authenticated and current_user.role != 'admin' %}<a class="button button-primary button-large" href="{{ url_for('main.report') }}">{{ ui.icon('plus', 18) }} Raporto një problem</a>{% else %}<a class="button button-primary button-large" href="{{ url_for('auth.login') }}">{{ ui.icon('plus', 18) }} Fillo një raportim</a>{% endif %}
       <a class="text-button" href="{{ url_for('main.public_map') }}">Shiko hartën {{ ui.icon('chevron', 15) }}</a>

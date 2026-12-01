@@ -1,10 +1,11 @@
 """Focused regression checks for request-boundary failures."""
-from io import BytesIO
 import unittest
+from io import BytesIO
+
+from werkzeug.datastructures import FileStorage
 
 from app import create_app
 from app.main.routes import _save_photo
-from werkzeug.datastructures import FileStorage
 
 
 class RequestBoundaryTests(unittest.TestCase):

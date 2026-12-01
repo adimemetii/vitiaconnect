@@ -3,7 +3,7 @@ from base64 import b64encode
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 out = root / "app" / "static" / "img"
@@ -34,14 +34,8 @@ logo_1024.save(out / "logo-1024.png", optimize=True)
 logo_2048.save(out / "logo-2048.png", optimize=True)
 
 
-def icon_canvas(size):
-    canvas = Image.new("RGBA", (size, size), (255, 255, 255, 255))
-    radius = max(3, round(size * 0.18))
-    mask = Image.new("L", (size, size), 0)
-    mask = ImageOps.expand(mask, border=0)
-    from PIL import ImageDraw
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=radius, fill=255)
-    canvas.putalpha(mask)
+def icon_canvas(size, background=(0, 0, 0, 0)):
+    canvas = Image.new("RGBA", (size, size), background)
     mark = logo_1024.resize((round(size * 0.82), round(size * 0.82)), Image.Resampling.LANCZOS)
     canvas.alpha_composite(mark, ((size - mark.width) // 2, (size - mark.height) // 2))
     return canvas
@@ -58,7 +52,11 @@ for size, names in [
     for name in names:
         icon.save(out / name, optimize=True)
 
-icon_canvas(32).save(out / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+# iOS gives the touch icon a solid tile, while browser favicons stay transparent.
+apple = icon_canvas(180, background=(255, 255, 255, 255))
+apple.save(out / "apple-touch-icon.png", optimize=True)
+
+icon_canvas(48).save(out / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
 svg_buffer = BytesIO()
 icon_canvas(64).save(svg_buffer, format="PNG", optimize=True)
 encoded = b64encode(svg_buffer.getvalue()).decode("ascii")
