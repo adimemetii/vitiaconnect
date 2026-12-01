@@ -75,15 +75,35 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector('#latitude').value = latlng.lat.toFixed(6);
       document.querySelector('#longitude').value = latlng.lng.toFixed(6);
       document.querySelector('#coordinate-readout').textContent = `${latlng.lat.toFixed(5)}°, ${latlng.lng.toFixed(5)}°`;
+      document.querySelector('#location-message').textContent = 'Pika u zgjodh ✓';
     };
-    map.on('click', event => setPin(event.latlng));
-    VCMap.loadBoundary().then(() => setPin(L.latLng(42.321, 21.361)));
-    document.querySelector('#use-location')?.addEventListener('click', () => navigator.geolocation?.getCurrentPosition(position => {
-      const point = L.latLng(position.coords.latitude, position.coords.longitude);
-      map.setView(point, 16);
-      setPin(point);
-      document.querySelector('#location-message').textContent = 'Vendndodhja u përdor ✓';
-    }, () => { document.querySelector('#location-message').textContent = 'Lejo vendndodhjen për ta përdorur.'; }));
+    // Wait for the boundary before validating a click. Otherwise the default
+    // pin callback can race the first click and put the marker back at 42.321,
+    // 21.361 after the user has already chosen another point.
+    map.on('click', async event => {
+      await VCMap.loadBoundary();
+      setPin(event.latlng);
+    });
+    VCMap.loadBoundary().then(() => {
+      if (!lastValidPoint) setPin(L.latLng(42.321, 21.361));
+    });
+    document.querySelector('#use-location')?.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        document.querySelector('#location-message').textContent = 'Vendndodhja nuk mbështetet në këtë shfletues.';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(async position => {
+        await VCMap.loadBoundary();
+        const point = L.latLng(position.coords.latitude, position.coords.longitude);
+        if (!VCMap.isInside(point.lat, point.lng)) {
+          document.querySelector('#location-message').textContent = 'Zgjidh një pikë brenda Komunës së Vitisë.';
+          return;
+        }
+        map.setView(point, 16);
+        setPin(point);
+        document.querySelector('#location-message').textContent = 'Vendndodhja u përdor ✓';
+      }, () => { document.querySelector('#location-message').textContent = 'Lejo vendndodhjen për ta përdorur.'; });
+    });
   }
 
   let timer;
