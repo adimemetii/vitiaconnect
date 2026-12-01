@@ -2,7 +2,7 @@
 import os
 import secrets
 from pathlib import Path
-from urllib.parse import quote_plus
+from urllib.parse import parse_qsl, quote_plus, urlencode, urlsplit, urlunsplit
 
 from dotenv import load_dotenv
 
@@ -30,6 +30,25 @@ def mysql_url():
             explicit = "mysql+pymysql://" + explicit[len("mysql://"):]
         if not explicit.startswith(("mysql+pymysql://", "mariadb+pymysql://")):
             raise RuntimeError("VitiaConnect requires a MySQL/MariaDB DATABASE_URL.")
+        # Aiven's MySQL URI uses ssl-mode=REQUIRED, while SQLAlchemy's
+        # PyMySQL dialect expects SSL options such as ssl_check_hostname.
+        # Convert the Aiven form without exposing or hardcoding credentials.
+        parsed = urlsplit(explicit)
+        query = dict(parse_qsl(parsed.query, keep_blank_values=True))
+        ssl_mode = query.pop("ssl-mode", query.pop("sslmode", "")).upper()
+        ssl_ca = os.getenv("DB_SSL_CA")
+        if ssl_ca:
+            query.setdefault("ssl_ca", ssl_ca)
+        if ssl_mode == "REQUIRED":
+            query.setdefault("ssl_check_hostname", "false")
+        elif ssl_mode in {"VERIFY_CA", "VERIFY_IDENTITY"}:
+            if not ssl_ca:
+                raise RuntimeError("DB_SSL_CA must be set when DATABASE_URL uses verified Aiven SSL.")
+            query.setdefault("ssl_check_hostname", "true" if ssl_mode == "VERIFY_IDENTITY" else "false")
+        elif ssl_ca:
+            query.setdefault("ssl_check_hostname", "true")
+        if ssl_mode or ssl_ca:
+            explicit = urlunsplit(parsed._replace(query=urlencode(query)))
         return explicit
     host = os.getenv("DB_HOST", "127.0.0.1")
     port = os.getenv("DB_PORT", "3306")
