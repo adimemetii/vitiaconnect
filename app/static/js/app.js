@@ -61,6 +61,60 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.querySelectorAll('.main-nav a').forEach(link => link.addEventListener('click', () => document.querySelector('.main-nav')?.classList.remove('mobile-open')));
 
+  const resizeMessage = textarea => {
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(Math.max(textarea.scrollHeight, 46), 150)}px`;
+  };
+  document.querySelectorAll('[data-live-message]').forEach(form => {
+    const textarea = form.querySelector('textarea[name="body"]');
+    const submit = form.querySelector('button[type="submit"]');
+    const feedback = form.querySelector('[data-message-feedback]');
+    const messageList = form.closest('.thread')?.querySelector('.message-list');
+    if (!textarea || !submit || !messageList) return;
+    textarea.addEventListener('input', () => resizeMessage(textarea));
+    resizeMessage(textarea);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const body = textarea.value.trim();
+      if (!body) { textarea.focus(); return; }
+      submit.disabled = true;
+      form.classList.add('is-sending');
+      if (feedback) { feedback.textContent = ''; feedback.className = 'message-feedback'; }
+      try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}),
+          },
+          body: new URLSearchParams(new FormData(form)),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Mesazhi nuk u dërgua.');
+        messageList.querySelector('.empty-inline')?.remove();
+        const bubble = document.createElement('div');
+        bubble.className = 'message-bubble mine is-new';
+        const content = document.createElement('span');
+        content.textContent = data.message.body;
+        const meta = document.createElement('small');
+        meta.textContent = `${data.message.sender} · ${data.message.created_at}`;
+        bubble.append(content, meta);
+        messageList.appendChild(bubble);
+        textarea.value = '';
+        resizeMessage(textarea);
+        bubble.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (feedback) { feedback.textContent = 'Mesazhi u dërgua.'; feedback.className = 'message-feedback success'; }
+      } catch (error) {
+        if (feedback) { feedback.textContent = error.message || 'Mesazhi nuk u dërgua. Provo përsëri.'; feedback.className = 'message-feedback error'; }
+      } finally {
+        submit.disabled = false;
+        form.classList.remove('is-sending');
+      }
+    });
+  });
+
   document.querySelectorAll('[data-faq-group]').forEach(group => {
     const items = [...group.querySelectorAll('details')];
     items.forEach(item => item.addEventListener('toggle', () => {

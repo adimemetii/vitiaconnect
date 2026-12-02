@@ -253,20 +253,35 @@ def notifications():
 def send_user_message(report_id):
     if current_user.role == "admin":
         abort(403)
-    if not csrf_valid():
-        flash("Sesioni skadoi. Rifresko faqen dhe provo përsëri.", "error")
+    wants_json = request.headers.get("X-Requested-With") == "XMLHttpRequest" or "application/json" in request.headers.get("Accept", "")
+
+    def failure(message, status=400):
+        if wants_json:
+            return jsonify({"ok": False, "error": message}), status
+        flash(message, "error")
         return redirect(url_for("main.messages"))
+
+    if not csrf_valid():
+        return failure("Sesioni skadoi. Rifresko faqen dhe provo përsëri.")
     report = Report.query.filter_by(id=report_id, user_id=current_user.id).first_or_404()
     body = " ".join(request.form.get("body", "").split())
     if not body:
-        flash("Shkruaj një mesazh para se ta dërgosh.", "error")
-        return redirect(url_for("main.messages"))
+        return failure("Shkruaj një mesazh para se ta dërgosh.")
     admin = User.query.filter_by(role="admin").order_by(User.id.asc()).first()
     if not admin:
-        flash("Administrata nuk është konfiguruar ende.", "error")
-        return redirect(url_for("main.messages"))
-    db.session.add(Message(report_id=report.id, sender_id=current_user.id, recipient_id=admin.id, body=body[:4000]))
+        return failure("Administrata nuk është konfiguruar ende.", 503)
+    message = Message(report_id=report.id, sender_id=current_user.id, recipient_id=admin.id, body=body[:4000])
+    db.session.add(message)
     db.session.commit()
+    if wants_json:
+        return jsonify({
+            "ok": True,
+            "message": {
+                "body": message.body,
+                "sender": "Ti",
+                "created_at": message.created_at.strftime("%d.%m.%Y · %H:%M"),
+            },
+        }), 201
     flash("Mesazhi u dërgua.", "success")
     return redirect(url_for("main.messages"))
 
