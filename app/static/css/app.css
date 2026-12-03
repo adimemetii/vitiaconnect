@@ -715,7 +715,7 @@ html.js-enabled .how-it-works-section.visible .how-step:nth-child(3) { transitio
   .how-step--solved::before { background: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, .28); }
   .how-step:not(:last-child)::after { display: none; }
   .how-step-card { min-height: 0; padding: 20px; border-radius: 20px; }
-  .how-step-top { margin-bottom: 18px; }
+  .how-step-top { gap: 28px; margin-bottom: 18px; }
   .how-step-number { font-size: 42px; }
   .how-step-icon { width: 58px; height: 58px; border-radius: 18px; }
   .how-step-card h3 { font-size: 20px; }
