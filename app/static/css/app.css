@@ -713,27 +713,19 @@ html.js-enabled .how-it-works-section.visible .how-step:nth-child(3) { transitio
   .how-it-works-heading p { font-size: 15px; }
   .how-it-works-flow { grid-template-columns: 1fr; gap: 16px; padding: 0; }
   .how-it-works-flow > * { min-width: 0; }
-  .how-it-works-flow::before { top: 90px; bottom: 90px; left: 13px; right: auto; width: 2px; height: auto; background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 52%, #10b981 100%); transform: scaleY(1); transform-origin: top center; }
+  .how-it-works-flow::before { display: none; }
   html.js-enabled .how-it-works-flow::before { transform: scaleY(0); }
   html.js-enabled .how-it-works-section.visible .how-it-works-flow::before { transform: scaleY(1); }
-  .how-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0; }
-  .how-step::before { content: ""; position: static; grid-column: 1; align-self: start; justify-self: center; z-index: 2; width: 14px; height: 14px; margin-top: 83px; border: 3px solid var(--surface); border-radius: 50%; background: #6366f1; box-shadow: 0 0 0 1px rgba(99, 102, 241, .28); }
-  .how-step--solved::before { background: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, .28); }
+  .how-step { display: block; min-width: 0; padding: 0; }
+  .how-step::before { display: none; }
   .how-step:not(:last-child)::after { display: none; }
-  .how-step-card { grid-column: 2; min-height: 0; padding: 16px; border-radius: 20px; }
+  .how-step-card { grid-column: auto; min-height: 0; padding: 16px; border-radius: 20px; }
   .how-step-top { justify-content: flex-start; gap: 12px; margin-bottom: 14px; }
   .how-step-number { display: inline-grid; place-items: center; flex: 0 0 auto; width: 40px; height: 32px; border-radius: 10px; background: #eef2ff; color: #6366f1; font-size: 16px; letter-spacing: 0; line-height: 1; -webkit-text-fill-color: #6366f1; }
   .how-step-icon { width: 48px; height: 48px; border-radius: 15px; }
   .how-step-card h3 { font-size: 20px; }
   .how-step-card p { font-size: 15px; }
   .how-it-works-cta { width: 100%; margin-top: var(--space-6); }
-}
-
-@media (max-width: 399px) {
-  .how-it-works-flow::before { display: none; }
-  .how-step { display: block; }
-  .how-step::before { display: none; }
-  .how-step-card { width: 100%; max-width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
