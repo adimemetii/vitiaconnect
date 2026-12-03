@@ -67,8 +67,10 @@ def _local_referrer(fallback):
 
 
 def _boundary_contains(lat, lng):
-    # Keep the explicit municipality envelope as the hard safety boundary.
-    if not (42.22 <= lat <= 42.40 and 21.14 <= lng <= 21.40):
+    # The GeoJSON boundary reaches east to ~21.516 and north to ~42.444.
+    # Keep the envelope wide enough for all villages; the polygon below is
+    # still the source of truth whenever Shapely and the GeoJSON are present.
+    if not (42.22 <= lat <= 42.45 and 21.14 <= lng <= 21.52):
         return False
     global _boundary_geometry
     if _boundary_geometry is None:

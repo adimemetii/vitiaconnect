@@ -31,7 +31,7 @@ VitiaConnect është platforma responsive e Komunës së Vitisë për raportimin
 - Admini ka panel të ndarë me filtra sipas statusit, kategorisë, datës, përdoruesit, kërkimit, renditjes, pagination, grafikëve, hartës dhe historikut.
 - Admini nuk mund të krijojë raportime; serveri kthen 403 edhe nëse URL-ja thirret drejtpërdrejt.
 - Mesazhe në thread mes qytetarit dhe administratës, badge për mesazhet e palexuara dhe njoftim kur ndryshon statusi.
-- Harta përdor qendrën `42.3228, 21.2744`, kufijtë `42.22–42.40, 21.14–21.40` dhe overlay-n e kufirit të Vitisë në çdo pamje.
+- Harta përdor qendrën `42.321, 21.361`, envelope-in mbrojtës `42.22–42.45, 21.14–21.52` dhe overlay-n e kufirit të Vitisë në çdo pamje; kufiri real kontrollohet nga GeoJSON-i.
 - Fotoja dhe detajet e raportimit janë private dhe shërbehen vetëm pas kontrollit të pronësisë.
 
 ## Databaza: vetëm MySQL/MariaDB

@@ -79,6 +79,7 @@ class QualityTests(unittest.TestCase):
 
     def test_point_in_polygon_accepts_vitia_and_rejects_outside(self):
         self.assertTrue(_boundary_contains(42.321, 21.361))
+        self.assertTrue(_boundary_contains(42.34, 21.45))
         self.assertFalse(_boundary_contains(42.10, 21.00))
 
     def test_upload_validates_real_image_and_rewrites_filename(self):

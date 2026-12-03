@@ -1,5 +1,8 @@
 (function () {
-  const mapBounds = [[42.22, 21.14], [42.40, 21.40]];
+  // The GeoJSON boundary reaches farther east and north than the old
+  // envelope. Keep this fallback wide enough for all villages in Viti;
+  // when the GeoJSON is available, the polygon remains the source of truth.
+  const mapBounds = [[42.22, 21.14], [42.45, 21.52]];
   // Keep the initial viewport inside the municipality boundary so report-map
   // clicks are not rejected simply because the visible area is outside Viti.
   const center = [42.321, 21.361];
@@ -34,7 +37,7 @@
     },
     isInside(lat, lng) {
       lat = Number(lat); lng = Number(lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 42.22 || lat > 42.40 || lng < 21.14 || lng > 21.40) return false;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 42.22 || lat > 42.45 || lng < 21.14 || lng > 21.52) return false;
       if (!boundaryData) return true;
       return (boundaryData.features || []).some(feature => inGeometry(feature.geometry, lat, lng));
     },

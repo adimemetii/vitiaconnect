@@ -15,7 +15,7 @@ for required in ["/login", "/register", "/raporto", "/raportet-e-mia", "/site.we
 for required in ["user_id", "full_name", "messages", "report_status_history", "changed_by", "in_review", "in_progress"]:
     assert required in schema_source, required
 assert 'current_user.role == "admin"' in route_sources
-assert "42.22 <= lat <= 42.40" in route_sources
+assert "42.22 <= lat <= 42.45" in route_sources
 assert "if not csrf_valid():" in route_sources
 assert 'name="csrf-token"' in Path("app/templates/base.html").read_text(encoding="utf-8")
 assert "X-CSRFToken" in Path("app/static/js/app.js").read_text(encoding="utf-8")
