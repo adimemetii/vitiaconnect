@@ -127,6 +127,11 @@ def create_app(config_class=Config):
 
     @app.after_request
     def security_headers(response):
+        no_cache_paths = ("/auth/", "/admin", "/dashboard", "/mesazhet", "/njoftimet", "/profili", "/raporto", "/raportet-e-mia")
+        if request.path.startswith(no_cache_paths):
+            response.headers["Cache-Control"] = "no-store, no-cache, max-age=0, must-revalidate, private"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")

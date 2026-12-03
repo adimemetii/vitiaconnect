@@ -112,4 +112,9 @@ def logout():
     logout_user()
     session.clear()
     flash("U çkyçe nga llogaria.", "success")
-    return redirect(url_for("main.index"))
+    response = redirect(url_for("main.index"))
+    response.headers["Cache-Control"] = "no-store, no-cache, max-age=0, must-revalidate, private"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    response.headers["Clear-Site-Data"] = '"cache"'
+    return response
