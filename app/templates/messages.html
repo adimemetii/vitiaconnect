@@ -1,5 +1,35 @@
 {% extends 'base.html' %}
 {% block title %}Mesazhet · VitiaConnect{% endblock %}
 {% block content %}
-<section class="messages-page container"><div class="page-heading"><div><span class="eyebrow">Komunikim i drejtpërdrejtë</span><h1>Mesazhet e tua</h1><p>Pyet, dërgo një sqarim ose ndiq përgjigjet e administratës për raportimet e tua.</p></div><a class="button button-ghost" href="{{ url_for('main.my_reports') }}">{{ ui.icon('report', 16) }} Raportimet e mia</a></div><div class="thread-list">{% for thread in threads %}<article class="thread card"><div class="thread-head"><div><span class="eyebrow">{{ thread.report.tracking_code }}</span><h2>{{ thread.report.title }}</h2></div><span class="status-badge status-{{ thread.report.status }}">{{ thread.report.status_label }}</span></div><div class="message-list">{% for message in thread.messages %}<div class="message-bubble {% if message.sender_id == current_user.id %}mine{% endif %}"><span>{{ message.body }}</span><small>{{ 'Ti' if message.sender_id == current_user.id else 'Administrata' }} · {{ message.created_at|date_sq }}</small></div>{% else %}<p class="empty-inline">Ende nuk ka mesazhe. Dërgo pyetjen e parë për këtë raportim.</p>{% endfor %}</div><form class="message-form" data-live-message method="post" action="{{ url_for('main.send_user_message', report_id=thread.report.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><textarea name="body" rows="1" maxlength="4000" placeholder="Shkruaj një mesazh…" required></textarea><button class="button button-primary" type="submit" aria-label="Dërgo mesazhin">{{ ui.icon('chevron', 16) }}</button></form><p class="message-feedback" data-message-feedback role="status" aria-live="polite"></p></article>{% else %}<div class="empty-state card"><h3>Ende nuk ke raportime</h3><p>Mesazhet do të shfaqen këtu pasi të dërgosh një raportim.</p><a class="button button-primary" href="{{ url_for('main.report') }}">Fillo raportimin</a></div>{% endfor %}</div></section>
+<section class="messages-page container">
+  <div class="page-heading"><div><span class="eyebrow">Komunikim i drejtpërdrejtë</span><h1>Mesazhet e tua</h1><p>Pyet, dërgo një sqarim ose ndiq përgjigjet e administratës për raportimet e tua.</p></div><a class="button button-ghost" href="{{ url_for('main.my_reports') }}">{{ ui.icon('report', 16) }} Raportimet e mia</a></div>
+  <div class="thread-list">
+    {% for thread in threads %}
+    <article class="thread card">
+      <div class="thread-head"><div><span class="eyebrow">{{ thread.report.tracking_code }}</span><h2>{{ thread.report.title }}</h2></div><span class="status-badge status-{{ thread.report.status }}">{{ thread.report.status_label }}</span></div>
+      <div class="message-list">
+        {% for message in thread.messages %}
+          {% if message.body.startswith('Statusi i raportimit') %}
+            <div class="message-system-notice{% if 'I refuzuar' in message.body %} is-rejected{% endif %}">
+              <span>{{ message.body }}</span>
+              <small>Administrata · {{ message.created_at|date_sq }}</small>
+            </div>
+          {% else %}
+            <div class="message-bubble {% if message.sender_id == current_user.id %}mine{% endif %}">
+              <span>{{ message.body }}</span>
+              <small>{{ 'Ti' if message.sender_id == current_user.id else 'Administrata' }} · {{ message.created_at|date_sq }}</small>
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="empty-inline">Ende nuk ka mesazhe. Dërgo pyetjen e parë për këtë raportim.</p>
+        {% endfor %}
+      </div>
+      <form class="message-form" data-live-message method="post" action="{{ url_for('main.send_user_message', report_id=thread.report.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><textarea name="body" rows="1" maxlength="4000" placeholder="Shkruaj një mesazh…" required></textarea><button class="button button-primary" type="submit" aria-label="Dërgo mesazhin">{{ ui.icon('chevron', 16) }}</button></form>
+      <p class="message-feedback" data-message-feedback role="status" aria-live="polite"></p>
+    </article>
+    {% else %}
+      <div class="empty-state card"><h3>Ende nuk ke raportime</h3><p>Mesazhet do të shfaqen këtu pasi të dërgosh një raportim.</p><a class="button button-primary" href="{{ url_for('main.report') }}">Fillo raportimin</a></div>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

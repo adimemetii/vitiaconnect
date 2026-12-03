@@ -7,8 +7,13 @@
   <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="theme-color" content="#9FA1FF">
   <meta name="description" content="VitiaConnect — platforma digjitale e Komunës së Vitisë.">
-  <link rel="icon" type="image/png" href="{{ url_for('main.favicon', v=2) }}">
-  <link rel="shortcut icon" type="image/png" href="{{ url_for('main.favicon', v=2) }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('main.favicon', v=4) }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico', v=3) }}" sizes="any">
+  <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('main.favicon', v=4) }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='img/favicon-16x16.png', v=3) }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='img/icon-192.png', v=3) }}">
+  <link rel="icon" type="image/png" sizes="512x512" href="{{ url_for('static', filename='img/icon-512.png', v=3) }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/apple-touch-icon.png', v=3) }}">
   <link rel="manifest" href="{{ url_for('main.site_webmanifest', v=4) }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +37,7 @@
       <div class="header-actions">
         {% if current_user.is_authenticated %}
           {% if current_user.role == 'admin' %}<a class="header-link" href="{{ url_for('admin.dashboard') }}">{{ ui.icon('shield', 16) }} Paneli admin</a>{% else %}<a class="header-link" href="{{ url_for('main.messages') }}">{{ ui.icon('message', 16) }} <span>Mesazhet</span>{% if unread_count %}<b class="notification-dot" aria-label="{{ unread_count }} mesazhe të palexuara">{{ unread_count }}</b>{% endif %}</a>{% endif %}
-          {% if current_user.role != 'admin' %}<a class="button button-primary button-small" href="{{ url_for('main.report') }}">{{ ui.icon('plus', 16) }} Raporto problem</a>{% endif %}
+          {% if current_user.role != 'admin' %}<a class="button button-primary button-small report-action" href="{{ url_for('main.report') }}">{{ ui.icon('plus', 16) }} Raporto problem</a>{% endif %}
           <a class="avatar" href="{{ url_for('admin.dashboard') if current_user.role == 'admin' else url_for('main.profile') }}" title="Profili">{{ (current_user.full_name or current_user.username)[:1].upper() }}</a>
           <a class="icon-button logout-link" href="{{ url_for('auth.logout') }}" title="Dil nga llogaria" aria-label="Dil nga llogaria">{{ ui.icon('logout', 17) }}</a>
         {% else %}

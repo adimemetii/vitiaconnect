@@ -288,7 +288,7 @@ def send_user_message(report_id):
 
 @main_bp.get("/logo.png")
 def logo():
-    return send_file(os.path.join(current_app.root_path, os.pardir, "logo_new.png"), mimetype="image/png", max_age=86400)
+    return send_file(os.path.join(current_app.root_path, os.pardir, "navbar.png"), mimetype="image/png", max_age=86400)
 
 
 @main_bp.get("/language/<locale>")
@@ -444,7 +444,7 @@ def faq():
 @main_bp.get("/favicon.png")
 def favicon():
     return send_file(
-        os.path.join(current_app.root_path, os.pardir, "favicon_new.png"),
+        os.path.join(current_app.root_path, os.pardir, "favicon.png"),
         mimetype="image/png",
         max_age=86400,
     )
