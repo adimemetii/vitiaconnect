@@ -1,11 +1,13 @@
 import logging
 import re
+import sys
 import time
+import traceback
 from collections import defaultdict, deque
 from pathlib import Path
 from threading import Lock
 
-from flask import Flask, jsonify, render_template, request, session
+from flask import Flask, has_request_context, jsonify, render_template, request, session
 from flask_login import current_user
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
@@ -20,32 +22,77 @@ from .extensions import db, login_manager
 DATABASE_UNAVAILABLE_MESSAGE = "Shërbimi i databazës është përkohësisht i padisponueshëm. Provo përsëri pas pak."
 
 
-def _redact_database_error(error):
-    original = getattr(error, "orig", error)
+def _redact_text(value):
+    text_value = str(value or "")
+    text_value = re.sub(r"(?i)(mysql(?:\+pymysql)?://[^:\s]+:)[^@\s]+@", r"\1<redacted>@", text_value)
+    text_value = re.sub(r"(?i)((?:password|passwd|pwd|secret|token|api[_-]?key)\s*[=:]\s*)[^\s,;]+", r"\1<redacted>", text_value)
+    return text_value
+
+
+def _database_error_details(error):
+    original = getattr(error, "orig", None) or error
     args = getattr(original, "args", ())
-    code = args[0] if args and isinstance(args[0], (int, str)) else type(original).__name__
-    message = str(original)[:800]
-    message = re.sub(r"(?i)(mysql(?:\+pymysql)?://[^:]+:)[^@]+@", r"\1<redacted>@", message)
-    message = re.sub(r"(?i)(password|passwd|pwd)(\s*[=:]\s*)[^\s,;]+", r"\1\2<redacted>", message)
-    return code, message
+    code = getattr(original, "errno", None) or getattr(original, "code", None) or getattr(error, "code", None)
+    if code is None and args and (isinstance(args[0], int) or (isinstance(args[0], str) and args[0].isdigit())):
+        code = args[0]
+    sql_message = getattr(original, "sqlMessage", None) or getattr(original, "sql_message", None) or getattr(original, "msg", None)
+    if not sql_message and len(args) > 1 and isinstance(args[1], str):
+        sql_message = args[1]
+    if not sql_message:
+        sql_message = str(original)
+    return _redact_text(code or type(original).__name__), _redact_text(sql_message)
+
+
+def _is_production(app):
+    environment = str(app.config.get("APP_ENV", "production")).lower()
+    return environment in {"production", "prod"} and not app.config.get("DEBUG", False)
+
+
+def _error_details(error):
+    root = getattr(error, "original_exception", None) or error
+    code, sql_message = _database_error_details(root)
+    return _redact_text(f"{type(root).__name__} [{code}]: {sql_message}")
+
+
+def log_exception(app, error, stage="request"):
+    root = getattr(error, "original_exception", None) or error
+    code, sql_message = _database_error_details(root)
+    if has_request_context():
+        route = request.path
+        method = request.method
+        endpoint = request.endpoint or "unknown"
+    else:
+        route = method = endpoint = "-"
+    traceback_error = error if getattr(error, "__traceback__", None) else root
+    stack = _redact_text(
+        "".join(traceback.format_exception(type(traceback_error), traceback_error, traceback_error.__traceback__))
+    )
+    app.logger.error(
+        "exception stage=%s route=%s method=%s endpoint=%s error_type=%s message=%s db_code=%s sqlMessage=%s stack=%s",
+        stage,
+        route,
+        method,
+        endpoint,
+        type(root).__name__,
+        _redact_text(str(root)),
+        code,
+        sql_message,
+        stack,
+    )
 
 
 def log_database_error(app, error, stage="request"):
-    code, message = _redact_database_error(error)
-    info = app.config.get("DATABASE_INFO", {})
-    app.logger.error(
-        "database_error stage=%s driver=%s host=%s port=%s database=%s user=%s ssl=%s code=%s message=%s",
-        stage,
-        info.get("driver", "unknown"),
-        info.get("host", "unknown"),
-        info.get("port", "unknown"),
-        info.get("database", "unknown"),
-        info.get("user", "unknown"),
-        info.get("ssl", False),
-        code,
-        message,
-        exc_info=error,
-    )
+    log_exception(app, error, stage)
+
+
+def _error_response(app, error, status, public_message):
+    if request.path.startswith("/api/") or request.is_json or "application/json" in request.headers.get("Accept", ""):
+        payload = {"error": public_message}
+        if not _is_production(app):
+            payload["details"] = _error_details(error)
+        return jsonify(payload), status
+    details = _error_details(error) if not _is_production(app) else None
+    return render_template("errors/500.html", error_message=details), status
 
 
 def warm_database_connection(app):
@@ -73,6 +120,11 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
     app.config.from_object(config_class)
+    app.logger.handlers.clear()
+    stdout_handler = logging.StreamHandler(sys.stdout)
+    stdout_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    app.logger.addHandler(stdout_handler)
+    app.logger.propagate = False
     app.logger.setLevel(logging.INFO)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
@@ -156,12 +208,13 @@ def create_app(config_class=Config):
         return render_template("errors/429.html"), 429
 
     @app.errorhandler(500)
-    def server_error(_error):
+    def server_error(error):
+        log_exception(app, error, stage="http_500")
         try:
             db.session.rollback()
         except Exception:
             pass
-        return render_template("errors/500.html"), 500
+        return _error_response(app, error, 500, "Ndodhi një gabim i papritur. Provo përsëri.")
 
     @app.errorhandler(OperationalError)
     def database_connection_error(error):
@@ -170,9 +223,7 @@ def create_app(config_class=Config):
         except Exception:
             pass
         log_database_error(app, error)
-        if request.path.startswith("/api/") or request.is_json:
-            return jsonify({"error": DATABASE_UNAVAILABLE_MESSAGE}), 503
-        return render_template("errors/500.html"), 503
+        return _error_response(app, error, 503, DATABASE_UNAVAILABLE_MESSAGE)
 
     @app.errorhandler(SQLAlchemyError)
     def database_error(error):
@@ -181,9 +232,7 @@ def create_app(config_class=Config):
         except Exception:
             pass
         log_database_error(app, error)
-        if request.path.startswith("/api/") or request.is_json:
-            return jsonify({"error": DATABASE_UNAVAILABLE_MESSAGE}), 503
-        return render_template("errors/500.html"), 503
+        return _error_response(app, error, 503, DATABASE_UNAVAILABLE_MESSAGE)
 
     @app.errorhandler(Exception)
     def unhandled_error(error):
@@ -193,10 +242,8 @@ def create_app(config_class=Config):
             db.session.rollback()
         except Exception:
             pass
-        app.logger.exception("unhandled_request_error method=%s path=%s", request.method, request.path)
-        if request.path.startswith("/api/") or request.is_json:
-            return jsonify({"error": "Ndodhi një gabim i papritur. Provo përsëri."}), 500
-        return render_template("errors/500.html"), 500
+        log_exception(app, error, stage="unhandled_request")
+        return _error_response(app, error, 500, "Ndodhi një gabim i papritur. Provo përsëri.")
 
     @app.after_request
     def security_headers(response):

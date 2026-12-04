@@ -106,6 +106,7 @@ _DATABASE_URI = mysql_url()
 
 
 class Config:
+    APP_ENV = _environment_name()
     SECRET_KEY = _secret("SECRET_KEY")
     DEBUG = _bool("FLASK_DEBUG", os.getenv("FLASK_ENV", "production").lower() == "development")
     SQLALCHEMY_DATABASE_URI = _DATABASE_URI
