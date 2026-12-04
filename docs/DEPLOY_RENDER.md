@@ -28,6 +28,8 @@ DB_MAX_OVERFLOW
 DB_POOL_TIMEOUT
 DB_STARTUP_RETRIES
 DB_STARTUP_BACKOFF
+PUBLIC_BASE_URL
+MAX_UPLOAD_MB
 ```
 
 Për Aiven, vendos `DATABASE_URL`-in e MySQL-it dhe përdor `ssl-mode=REQUIRED` në query të URL-së. `SECRET_KEY` dhe `ADMIN_PASSWORD` duhet të jenë të rinj dhe të fortë. Mos vendos kredenciale në GitHub. `.env` është në `.gitignore`.
@@ -72,7 +74,7 @@ Në Render, `render.yaml` e ekzekuton këtë migrim idempotent para Gunicorn-it.
 
 ## Fotot e raportimeve
 
-Render është konfiguruar me disk persistent `vitiaconnect-uploads` në `/var/data` dhe `UPLOAD_FOLDER=/var/data/uploads`. Upload-et e reja ruhen aty, origjinali ruhet pa ndryshim dhe versioni i shfaqjes korrigjon EXIF orientation pa crop/distortion. Faqja admin përdor `/admin/raportimet/<id>/foto?variant=display`, ndërsa klikimi hap origjinalin.
+Render është konfiguruar me disk persistent `vitiaconnect-uploads` në `/var/data` dhe `UPLOAD_FOLDER=/var/data/uploads`. `PUBLIC_BASE_URL` ruan URL-në absolute HTTPS të aplikacionit në DB për fotot e reja. Upload-et e reja ruhen aty, origjinali ruhet pa ndryshim dhe versioni i shfaqjes korrigjon EXIF orientation pa crop/distortion. HEIC/HEIF ruhet si source dhe konvertohet në JPEG browser-compatible. Faqja admin përdor variantin display, ndërsa klikimi hap variantin full-size.
 
 Fotot e vjetra që kanë qenë në diskun ephemeral nuk mund të rikrijohen nga vetëm path-i në DB. Kopjo një herë skedarët në `/var/data/uploads` në Render (ose nga object storage), pastaj ekzekuto:
 

@@ -30,7 +30,10 @@ with app.app_context():
             connection.exec_driver_sql("ALTER TABLE `users` ADD COLUMN `full_name` VARCHAR(160) NOT NULL DEFAULT '' AFTER `email`")
         photo_columns = {
             "photo_display_path": "VARCHAR(255) NULL AFTER `photo_path`",
-            "photo_width": "INT UNSIGNED NULL AFTER `photo_display_path`",
+            "photo_source_path": "VARCHAR(255) NULL AFTER `photo_display_path`",
+            "photo_url": "VARCHAR(1024) NULL AFTER `photo_source_path`",
+            "photo_display_url": "VARCHAR(1024) NULL AFTER `photo_url`",
+            "photo_width": "INT UNSIGNED NULL AFTER `photo_display_url`",
             "photo_height": "INT UNSIGNED NULL AFTER `photo_width`",
             "photo_mime": "VARCHAR(80) NULL AFTER `photo_height`",
         }

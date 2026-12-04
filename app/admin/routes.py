@@ -168,7 +168,8 @@ def map_view():
 @admin_bp.get("/raportimet/<int:report_id>")
 @admin_required
 def report_detail(report_id):
-    return render_template("admin/report_detail.html", admin_layout=True, report=db.get_or_404(Report, report_id))
+    report = Report.query.options(joinedload(Report.user)).filter(Report.id == report_id).first_or_404()
+    return render_template("admin/report_detail.html", admin_layout=True, report=report)
 
 
 @admin_bp.get("/raportimet/<int:report_id>/foto")

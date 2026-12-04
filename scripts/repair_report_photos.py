@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import create_app
 from app.extensions import db
 from app.models import Report
-from app.services.photos import PHOTO_MIME_TYPES, create_display_copy, display_filename, find_photo
+from app.services.photos import PHOTO_MIME_TYPES, convert_heic_to_jpeg, create_display_copy, display_filename, find_photo
 
 
 parser = argparse.ArgumentParser()
@@ -39,13 +39,29 @@ with app.app_context():
         target = upload_folder / filename
         if source_folder.resolve() != upload_folder.resolve() and not target.exists():
             shutil.copy2(source_folder / filename, target)
-        display_path = upload_folder / display_filename(filename)
-        width, height = create_display_copy(target, display_path)
-        report.photo_path = filename
+        extension = Path(filename).suffix.lower()
+        browser_filename = filename
+        if extension in {".heic", ".heif"}:
+            browser_filename = f"{Path(filename).stem}.jpg"
+            browser_target = upload_folder / browser_filename
+            width, height = convert_heic_to_jpeg(target, browser_target)
+            report.photo_source_path = filename
+        else:
+            browser_target = target
+            report.photo_source_path = None
+            width = height = None
+        display_path = upload_folder / display_filename(browser_filename)
+        if width is None or height is None:
+            width, height = create_display_copy(browser_target, display_path)
+        report.photo_path = browser_filename
         report.photo_display_path = display_path.name
         report.photo_width = width
         report.photo_height = height
-        report.photo_mime = PHOTO_MIME_TYPES.get(Path(filename).suffix.lower())
+        report.photo_mime = "image/jpeg" if extension in {".heic", ".heif"} else PHOTO_MIME_TYPES.get(extension)
+        public_base = app.config.get("PUBLIC_BASE_URL", "")
+        if public_base:
+            report.photo_url = f"{public_base}/raporto/{report.tracking_code}/foto?variant=original"
+            report.photo_display_url = f"{public_base}/raporto/{report.tracking_code}/foto?variant=display"
         fixed += 1
 
     if args.dry_run:

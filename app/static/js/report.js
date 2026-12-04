@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const buttons = [...document.querySelectorAll('[data-step-button]')];
   const progress = document.querySelector('[data-progress-line]');
   const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
+  const maxUploadBytes = 10 * 1024 * 1024;
 
   const setStep = nextStep => {
     step = nextStep;
@@ -44,12 +45,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const zone = document.querySelector('#upload-zone');
   if (file) file.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
   const uploadHint = zone?.querySelector('small');
-  if (uploadHint) uploadHint.textContent = 'JPG, PNG, WEBP, HEIC ose HEIF · maksimumi 5 MB';
+  if (uploadHint) uploadHint.textContent = 'JPG, PNG, WEBP, HEIC ose HEIF · maksimumi 10 MB';
   let previewUrl;
   file?.addEventListener('change', () => {
     const selected = file.files[0];
     if (!selected) return;
-    if (selected.size > 5 * 1024 * 1024) { alert('Fotoja duhet të jetë më e vogël se 5 MB.'); file.value = ''; return; }
+    if (selected.size > maxUploadBytes) { alert('Fotoja duhet të jetë më e vogël se 10 MB.'); file.value = ''; return; }
     const image = document.querySelector('#photo-preview');
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(selected);
@@ -153,6 +154,43 @@ document.addEventListener('DOMContentLoaded', () => {
         similarAlert.style.display = 'none';
       }
     }, 350);
+  });
+  const submitButton = form.querySelector('button[type="submit"]');
+  const feedback = document.querySelector('#report-form-feedback');
+  let submitting = false;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submitting) return;
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    submitting = true;
+    submitButton && (submitButton.disabled = true);
+    const originalSubmitHtml = submitButton?.innerHTML;
+    if (submitButton) submitButton.textContent = 'Duke dërguar…';
+    if (feedback) { feedback.hidden = true; feedback.textContent = ''; }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch(form.action || window.location.href, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: new FormData(form),
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) throw new Error(data?.error || 'Raportimi nuk u dërgua. Provo përsëri.');
+      if (!data.redirect) throw new Error('Raportimi nuk u dërgua. Provo përsëri.');
+      window.location.assign(data.redirect);
+    } catch (error) {
+      const message = error.name === 'AbortError'
+        ? 'Kërkesa zgjati shumë. Kontrollo lidhjen dhe provo përsëri.'
+        : (error.message || 'Raportimi nuk u dërgua. Provo përsëri.');
+      if (feedback) { feedback.textContent = message; feedback.hidden = false; }
+      submitting = false;
+      if (submitButton) { submitButton.disabled = false; submitButton.innerHTML = originalSubmitHtml; }
+    } finally {
+      clearTimeout(timeout);
+    }
   });
   select?.addEventListener('change', () => { if (title.value || description.value) description.dispatchEvent(new Event('input')); });
 });

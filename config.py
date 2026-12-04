@@ -123,14 +123,18 @@ class Config:
     DB_STARTUP_BACKOFF = float(os.getenv("DB_STARTUP_BACKOFF", "1"))
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = _bool("COOKIE_SECURE", False)
+    SESSION_COOKIE_SECURE = _bool("COOKIE_SECURE", _environment_name() == "production")
     SESSION_REFRESH_EACH_REQUEST = True
     PERMANENT_SESSION_LIFETIME = int(os.getenv("SESSION_HOURS", "8")) * 3600
     MAX_FORM_MEMORY_SIZE = 512 * 1024
-    MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_MB", "5")) * 1024 * 1024
+    MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
+    # Leave room for multipart headers while keeping the file itself capped
+    # by the upload service at MAX_UPLOAD_MB.
+    MAX_CONTENT_LENGTH = MAX_UPLOAD_MB * 1024 * 1024 + 512 * 1024
     # Keep user photos outside Flask's public static directory; in production
     # point this at a persistent Render disk or another mounted volume.
     UPLOAD_FOLDER = Path(os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "uploads"))).expanduser()
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
     SESSION_HOURS = int(os.getenv("SESSION_HOURS", "8"))
     ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")

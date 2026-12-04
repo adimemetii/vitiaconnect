@@ -73,6 +73,9 @@ class Report(db.Model):
     village = db.Column(db.String(120))
     photo_path = db.Column(db.String(255))
     photo_display_path = db.Column(db.String(255))
+    photo_source_path = db.Column(db.String(255))
+    photo_url = db.Column(db.String(1024))
+    photo_display_url = db.Column(db.String(1024))
     photo_width = db.Column(db.Integer)
     photo_height = db.Column(db.Integer)
     photo_mime = db.Column(db.String(80))
@@ -99,11 +102,11 @@ class Report(db.Model):
 
     @property
     def public_photo_url(self):
-        return f"/raporto/{self.tracking_code}/foto" if self.photo_path else None
+        return self.photo_url or (f"/raporto/{self.tracking_code}/foto" if self.photo_path else None)
 
     @property
     def public_photo_display_url(self):
-        return f"/raporto/{self.tracking_code}/foto?variant=display" if self.photo_path else None
+        return self.photo_display_url or (f"/raporto/{self.tracking_code}/foto?variant=display" if self.photo_path else None)
 
     def to_dict(self, include_private=False):
         result = {"id": self.id, "tracking_code": self.tracking_code, "title": self.title, "description": self.description, "category": self.category, "latitude": self.latitude, "longitude": self.longitude, "address_text": self.address_text, "village": self.village, "photo_url": self.public_photo_url, "photo_display_url": self.public_photo_display_url, "photo_width": self.photo_width, "photo_height": self.photo_height, "status": self.status, "status_label": self.status_label, "urgency_score": self.urgency_score, "priority_label": self.priority_label, "upvotes": self.upvotes, "created_at": self.created_at.isoformat() if self.created_at else None, "updated_at": self.updated_at.isoformat() if self.updated_at else None}

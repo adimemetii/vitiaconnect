@@ -9,6 +9,7 @@ from flask import Flask, jsonify, render_template, request, session
 from flask_login import current_user
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.exceptions import HTTPException
 
 from config import Config
@@ -43,6 +44,7 @@ def log_database_error(app, error, stage="request"):
         info.get("ssl", False),
         code,
         message,
+        exc_info=error,
     )
 
 
@@ -69,6 +71,7 @@ def warm_database_connection(app):
 
 def create_app(config_class=Config):
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
     app.config.from_object(config_class)
     app.logger.setLevel(logging.INFO)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
@@ -134,8 +137,8 @@ def create_app(config_class=Config):
 
     @app.errorhandler(413)
     def too_large(_error):
-        if request.path.startswith("/api/") or request.is_json:
-            return jsonify({"error": "Skedari është shumë i madh. Maksimumi është 5 MB."}), 413
+        if request.path.startswith("/api/") or request.is_json or "application/json" in request.headers.get("Accept", ""):
+            return jsonify({"ok": False, "error": f"Skedari është shumë i madh. Maksimumi është {app.config['MAX_UPLOAD_MB']} MB."}), 413
         return render_template("errors/413.html"), 413
 
     @app.errorhandler(404)

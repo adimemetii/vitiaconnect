@@ -43,7 +43,7 @@ from ..models import (
 )
 from ..services.analytics import dashboard_payload, invalidate_dashboard_cache
 from ..services.classifier import classify_report
-from ..services.photos import find_photo, save_photo
+from ..services.photos import delete_photo, find_photo, save_photo
 
 main_bp = Blueprint("main", __name__)
 _boundary_geometry = None
@@ -117,6 +117,12 @@ def _save_photo_details(uploaded):
 def _photo_location(photo_path):
     """Find a stored photo in the current or legacy upload directory."""
     return find_photo(photo_path, current_app.config["UPLOAD_FOLDER"], os.path.join(current_app.root_path, "static", "uploads"))
+
+
+def _photo_url(endpoint, **values):
+    path = url_for(endpoint, **values)
+    base_url = current_app.config.get("PUBLIC_BASE_URL", "")
+    return f"{base_url}{path}" if base_url else url_for(endpoint, _external=True, **values)
 
 
 def _similar_reports(title, description, category, lat=None, lng=None, exclude_id=None):
@@ -280,9 +286,16 @@ def report():
     if current_user.role == "admin":
         abort(403)
     if request.method == "POST":
+        wants_json = request.headers.get("X-Requested-With") == "XMLHttpRequest" or "application/json" in request.headers.get("Accept", "")
+
+        def failure(message, status=422):
+            if wants_json:
+                return jsonify({"ok": False, "error": message}), status
+            flash(message, "error")
+            return render_template("report.html", form=request.form), (503 if status >= 500 else 200)
+
         if not csrf_valid():
-            flash("Sesioni i formularit skadoi. Provo përsëri.", "error")
-            return redirect(url_for("main.report"))
+            return failure("Sesioni i formularit skadoi. Rifresko faqen dhe provo përsëri.", 400)
         if request.form.get("website", "").strip():
             return redirect(url_for("main.index"))
         title = " ".join(request.form.get("title", "").split())
@@ -290,28 +303,37 @@ def report():
         address = " ".join(request.form.get("address_text", "").split())
         village = " ".join(request.form.get("village", "").split())
         if not (5 <= len(title) <= 180) or not (15 <= len(description) <= 2000) or not address or len(address) > 220 or village not in SETTLEMENTS:
-            flash("Plotëso titullin, përshkrimin, vendbanimin dhe adresën me vlera të vlefshme.", "error")
-            return render_template("report.html", form=request.form)
+            return failure("Plotëso titullin, përshkrimin, vendbanimin dhe adresën me vlera të vlefshme.")
         lat, lng, coordinate_error = _coords()
         if coordinate_error:
-            flash(coordinate_error, "error")
-            return render_template("report.html", form=request.form)
-        analysis = classify_report(title, description)
-        category = request.form.get("category", "").strip()
-        if category not in CATEGORIES:
-            category = analysis["category"]
-        photo_asset, photo_error = _save_photo_details(request.files.get("photo"))
-        if photo_error:
-            flash(photo_error, "error")
-            return render_template("report.html", form=request.form)
-        similar = _similar_reports(title, description, category, lat, lng)
-        item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo_asset.original_path if photo_asset else None, photo_display_path=photo_asset.display_path if photo_asset else None, photo_width=photo_asset.width if photo_asset else None, photo_height=photo_asset.height if photo_asset else None, photo_mime=photo_asset.mime_type if photo_asset else None, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
-        db.session.add(item)
-        db.session.flush()
-        item.tracking_code = f"VC-{datetime.now(UTC).year}-{item.id:05d}"
-        db.session.add(ReportStatusHistory(report_id=item.id, new_status="pending", changed_by=current_user.id, note="Raport i pranuar nga qytetari"))
-        db.session.commit()
+            return failure(coordinate_error)
+        photo_asset = None
+        try:
+            analysis = classify_report(title, description)
+            category = request.form.get("category", "").strip()
+            if category not in CATEGORIES:
+                category = analysis["category"]
+            photo_asset, photo_error = _save_photo_details(request.files.get("photo"))
+            if photo_error:
+                return failure(photo_error)
+            similar = _similar_reports(title, description, category, lat, lng)
+            item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo_asset.original_path if photo_asset else None, photo_display_path=photo_asset.display_path if photo_asset else None, photo_source_path=photo_asset.source_path if photo_asset else None, photo_width=photo_asset.width if photo_asset else None, photo_height=photo_asset.height if photo_asset else None, photo_mime=photo_asset.mime_type if photo_asset else None, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
+            db.session.add(item)
+            db.session.flush()
+            item.tracking_code = f"VC-{datetime.now(UTC).year}-{item.id:05d}"
+            if photo_asset:
+                item.photo_url = _photo_url("main.report_photo", tracking_code=item.tracking_code, variant="original")
+                item.photo_display_url = _photo_url("main.report_photo", tracking_code=item.tracking_code, variant="display")
+            db.session.add(ReportStatusHistory(report_id=item.id, new_status="pending", changed_by=current_user.id, note="Raport i pranuar nga qytetari"))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            delete_photo(photo_asset, current_app.config["UPLOAD_FOLDER"])
+            current_app.logger.exception("report_submission_failed user_id=%s has_photo=%s", current_user.id, bool(photo_asset))
+            return failure("Raportimi nuk u ruajt. Provo përsëri pas pak.", 503)
         invalidate_dashboard_cache()
+        if wants_json:
+            return jsonify({"ok": True, "redirect": url_for("main.report_success", tracking_code=item.tracking_code)}), 201
         return redirect(url_for("main.report_success", tracking_code=item.tracking_code))
     return render_template("report.html", form={})
 

@@ -35,6 +35,7 @@ class PhotoAsset:
     width: int
     height: int
     mime_type: str
+    source_path: str | None = None
 
 
 def _register_heif_opener():
@@ -78,6 +79,19 @@ def display_filename(original_path):
     return f"{_safe_filename(original_path)}.display.png"
 
 
+def delete_photo(asset, upload_folder):
+    """Remove only files created by a failed new upload."""
+    if not asset:
+        return
+    folder = Path(upload_folder).resolve()
+    for filename in (asset.original_path, asset.display_path, asset.source_path):
+        if not filename:
+            continue
+        candidate = folder / _safe_filename(filename)
+        if candidate.is_file():
+            candidate.unlink()
+
+
 def _validate_image(path, extension):
     if extension in {".heic", ".heif"} and not _register_heif_opener():
         raise RuntimeError("HEIC/HEIF kërkon paketën pillow-heif.")
@@ -108,27 +122,38 @@ def save_photo(uploaded, upload_folder, max_bytes):
 
     upload_folder = Path(upload_folder)
     upload_folder.mkdir(parents=True, exist_ok=True)
-    original_name = f"{uuid.uuid4().hex}{extension}"
-    original_path = upload_folder / original_name
-    display_name = display_filename(original_name)
+    source_name = f"{uuid.uuid4().hex}{extension}"
+    source_path = upload_folder / source_name
+    browser_name = source_name
+    browser_path = source_path
+    converted_heic = extension in {".heic", ".heif"}
+    if converted_heic:
+        browser_name = f"{Path(source_name).stem}.jpg"
+        browser_path = upload_folder / browser_name
+    display_name = display_filename(browser_name)
     display_path = upload_folder / display_name
     try:
         uploaded.stream.seek(0)
-        with original_path.open("wb") as destination:
+        with source_path.open("wb") as destination:
             shutil.copyfileobj(uploaded.stream, destination)
-        image = _validate_image(original_path, extension)
+        image = _validate_image(source_path, extension)
         oriented = ImageOps.exif_transpose(image)
+        if converted_heic:
+            # Browsers cannot reliably render HEIC/HEIF. Keep the exact upload
+            # as source_path, and expose a full-size, auto-oriented JPEG.
+            oriented.save(browser_path, format="JPEG", quality=100, subsampling=0, optimize=True)
         oriented.save(display_path, format="PNG", optimize=True)
         asset = PhotoAsset(
-            original_path=original_name,
+            original_path=browser_name,
             display_path=display_name,
             width=oriented.width,
             height=oriented.height,
-            mime_type=PHOTO_MIME_TYPES[extension],
+            mime_type="image/jpeg" if converted_heic else PHOTO_MIME_TYPES[extension],
+            source_path=source_name if converted_heic else None,
         )
         return asset, None
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, RuntimeError, ValueError):
-        for path in (original_path, display_path):
+        for path in (source_path, browser_path, display_path):
             if path.exists():
                 path.unlink()
         if extension in {".heic", ".heif"}:
@@ -144,4 +169,15 @@ def create_display_copy(original_path, display_path):
     image = _validate_image(original_path, extension)
     oriented = ImageOps.exif_transpose(image)
     oriented.save(display_path, format="PNG", optimize=True)
+    return oriented.width, oriented.height
+
+
+def convert_heic_to_jpeg(source_path, target_path):
+    """Convert a legacy HEIC/HEIF source to a browser-compatible JPEG."""
+    extension = Path(source_path).suffix.lower()
+    if extension not in {".heic", ".heif"}:
+        raise ValueError("Skedari nuk është HEIC/HEIF.")
+    image = _validate_image(source_path, extension)
+    oriented = ImageOps.exif_transpose(image)
+    oriented.save(target_path, format="JPEG", quality=100, subsampling=0, optimize=True)
     return oriented.width, oriented.height

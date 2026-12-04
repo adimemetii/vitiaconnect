@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
+from urllib.parse import urlsplit
 
 from PIL import Image
 from werkzeug.datastructures import FileStorage
@@ -48,6 +49,7 @@ class QualityTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         db.session.remove()
+        db.engine.dispose()
         cls.app_context.pop()
 
     def csrf(self, client, path="/auth/login"):
@@ -148,6 +150,43 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(display.mimetype, "image/png")
         display.close()
         photo.close()
+
+    def test_report_submission_json_persists_absolute_photo_urls(self):
+        client = self.login("citizen", "citizen123")
+        report_page = client.get("/raporto")
+        csrf_token = re.search(rb'name="csrf_token" value="([^"]+)"', report_page.data).group(1).decode()
+        stream = BytesIO()
+        Image.new("RGB", (40, 24), "#9FA1FF").save(stream, format="PNG")
+        stream.seek(0)
+        response = client.post(
+            "/raporto",
+            data={
+                "csrf_token": csrf_token,
+                "title": "Raportim test me foto",
+                "description": "Ky eshte nje pershkrim i mjaftueshem per testim.",
+                "village": "Viti",
+                "address_text": "Qendra",
+                "latitude": "42.321000",
+                "longitude": "21.361000",
+                "category": "Tjetër",
+                "photo": (stream, "test-submit.png"),
+            },
+            headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 201)
+        payload = response.get_json()
+        self.assertTrue(payload["ok"])
+        created = Report.query.filter_by(title="Raportim test me foto", user_id=self.user.id).order_by(Report.id.desc()).first()
+        self.assertIsNotNone(created)
+        self.assertTrue(created.photo_url.startswith("http://localhost/raporto/"))
+        self.assertTrue(created.photo_display_url.startswith("http://localhost/raporto/"))
+        original = client.get(urlsplit(created.photo_url).path + "?" + urlsplit(created.photo_url).query)
+        display = client.get(urlsplit(created.photo_display_url).path + "?" + urlsplit(created.photo_display_url).query)
+        self.assertEqual(original.status_code, 200)
+        self.assertEqual(display.status_code, 200)
+        original.close()
+        display.close()
 
     def test_unauthenticated_admin_is_redirected(self):
         response = self.app.test_client().get("/admin/dashboard")
