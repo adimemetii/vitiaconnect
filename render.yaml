@@ -3,15 +3,23 @@ services:
     name: vitiaconnect
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn wsgi:app
+    startCommand: python db/migrate.py && gunicorn --bind 0.0.0.0:$PORT wsgi:app
     healthCheckPath: /health
     envVars:
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: DB_SSL
+        value: "false"
+      - key: DB_SSL_VERIFY
+        value: "false"
+      - key: DB_SSL_CA
+        sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: APP_ENV
+        value: production
       - key: FLASK_ENV
         value: production
       - key: FLASK_DEBUG

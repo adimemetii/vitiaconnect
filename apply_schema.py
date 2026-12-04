@@ -1,37 +1,12 @@
-import os
+"""Backward-compatible entry point for the idempotent migration script.
 
-import mysql.connector
-from dotenv import load_dotenv
+Use ``python db/migrate.py`` directly for new deployments.  Keeping this
+wrapper avoids a second database driver/configuration with unsafe defaults.
+"""
 
-load_dotenv()
+from pathlib import Path
+import runpy
 
-config = {
-    'host': os.getenv('DB_HOST', '127.0.0.1'),
-    'port': int(os.getenv('DB_PORT', '3306')),
-    'user': os.getenv('DB_USER', 'root'),
-    'password': os.getenv('DB_PASSWORD', ''),
-    'database': os.getenv('DB_NAME', 'vitiaconnect'),
-}
-
-def apply_schema():
-    try:
-        conn = mysql.connector.connect(**config)
-        cursor = conn.cursor()
-        
-        with open('db/schema.sql', 'r', encoding='utf8') as f:
-            sql_script = f.read()
-            
-        # Split by semicolon to execute each statement individually
-        for statement in sql_script.split(';'):
-            if statement.strip():
-                cursor.execute(statement)
-        
-        conn.commit()
-        print("Schema applied successfully.")
-        cursor.close()
-        conn.close()
-    except Exception as e:
-        print(f"Error applying schema: {e}")
 
 if __name__ == "__main__":
-    apply_schema()
+    runpy.run_path(str(Path(__file__).with_name("db") / "migrate.py"), run_name="__main__")

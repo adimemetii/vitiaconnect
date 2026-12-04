@@ -30,6 +30,7 @@ from analytics.duplicates import haversine_m
 from analytics.urgency import urgency_score
 
 from ..auth.decorators import login_required, session_is_valid
+from .. import log_database_error
 from ..extensions import db
 from ..models import (
     CATEGORIES,
@@ -452,9 +453,11 @@ def service_worker():
 @main_bp.get("/health")
 def health():
     try:
-        db.session.execute(text("SELECT 1"))
+        with db.engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
         database = "connected"
-    except Exception:
+    except Exception as error:
         database = "unavailable"
         db.session.rollback()
+        log_database_error(current_app, error, stage="health")
     return jsonify({"status": "ok" if database == "connected" else "degraded", "service": "VitiaConnect", "database": database}), (200 if database == "connected" else 503)

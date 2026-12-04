@@ -1,16 +1,70 @@
 import logging
+import re
+import time
 from collections import defaultdict, deque
 from pathlib import Path
 from threading import Lock
 
 from flask import Flask, jsonify, render_template, request, session
 from flask_login import current_user
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
 from config import Config
 
 from .extensions import db, login_manager
+
+
+DATABASE_UNAVAILABLE_MESSAGE = "Shërbimi i databazës është përkohësisht i padisponueshëm. Provo përsëri pas pak."
+
+
+def _redact_database_error(error):
+    original = getattr(error, "orig", error)
+    args = getattr(original, "args", ())
+    code = args[0] if args and isinstance(args[0], (int, str)) else type(original).__name__
+    message = str(original)[:800]
+    message = re.sub(r"(?i)(mysql(?:\+pymysql)?://[^:]+:)[^@]+@", r"\1<redacted>@", message)
+    message = re.sub(r"(?i)(password|passwd|pwd)(\s*[=:]\s*)[^\s,;]+", r"\1\2<redacted>", message)
+    return code, message
+
+
+def log_database_error(app, error, stage="request"):
+    code, message = _redact_database_error(error)
+    info = app.config.get("DATABASE_INFO", {})
+    app.logger.error(
+        "database_error stage=%s driver=%s host=%s port=%s database=%s user=%s ssl=%s code=%s message=%s",
+        stage,
+        info.get("driver", "unknown"),
+        info.get("host", "unknown"),
+        info.get("port", "unknown"),
+        info.get("database", "unknown"),
+        info.get("user", "unknown"),
+        info.get("ssl", False),
+        code,
+        message,
+    )
+
+
+def warm_database_connection(app):
+    """Warm the pool with bounded retries without preventing /health from starting."""
+    if app.config.get("TESTING"):
+        return True
+    retries = max(1, int(app.config.get("DB_STARTUP_RETRIES", 5)))
+    backoff = max(0.1, float(app.config.get("DB_STARTUP_BACKOFF", 1)))
+    for attempt in range(1, retries + 1):
+        try:
+            with app.app_context():
+                with db.engine.connect() as connection:
+                    connection.execute(text("SELECT 1"))
+            app.logger.info("database_startup_connected attempt=%s", attempt)
+            return True
+        except Exception as error:
+            log_database_error(app, error, stage=f"startup_attempt_{attempt}")
+            if attempt < retries:
+                time.sleep(min(backoff * (2 ** (attempt - 1)), 8))
+    app.logger.error("database_startup_unavailable retries=%s", retries)
+    return False
 
 
 def create_app(config_class=Config):
@@ -100,26 +154,42 @@ def create_app(config_class=Config):
 
     @app.errorhandler(500)
     def server_error(_error):
-        db.session.rollback()
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
         return render_template("errors/500.html"), 500
 
     @app.errorhandler(OperationalError)
     def database_connection_error(error):
-        db.session.rollback()
-        message = (
-            "Lidhja me MySQL dështoi. Nise MySQL në Laragon dhe kontrollo "
-            "127.0.0.1:3306 dhe databazën 'vitiaconnect'."
-        )
-        app.logger.error("database_connection_error: %s", error)
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        log_database_error(app, error)
         if request.path.startswith("/api/") or request.is_json:
-            return jsonify({"error": message}), 503
-        return render_template("errors/500.html", error_message=message), 503
+            return jsonify({"error": DATABASE_UNAVAILABLE_MESSAGE}), 503
+        return render_template("errors/500.html"), 503
+
+    @app.errorhandler(SQLAlchemyError)
+    def database_error(error):
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        log_database_error(app, error)
+        if request.path.startswith("/api/") or request.is_json:
+            return jsonify({"error": DATABASE_UNAVAILABLE_MESSAGE}), 503
+        return render_template("errors/500.html"), 503
 
     @app.errorhandler(Exception)
     def unhandled_error(error):
         if isinstance(error, HTTPException):
             return error
-        db.session.rollback()
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
         app.logger.exception("unhandled_request_error method=%s path=%s", request.method, request.path)
         if request.path.startswith("/api/") or request.is_json:
             return jsonify({"error": "Ndodhi një gabim i papritur. Provo përsëri."}), 500
@@ -153,4 +223,5 @@ def create_app(config_class=Config):
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
 
+    warm_database_connection(app)
     return app
