@@ -368,6 +368,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--brand-500); box-
 .message-system-notice.is-rejected { border-color: color-mix(in srgb, var(--danger) 28%, var(--line)); background: var(--danger-bg); color: var(--danger); }
 .message-system-notice.is-rejected small { color: color-mix(in srgb, var(--danger) 68%, var(--muted)); }
 .message-form { display: flex; align-items: flex-end; gap: 8px; padding: 12px var(--space-5) 4px; border-top: 1px solid var(--line); }
+.admin-detail-card .message-form .button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: auto; min-width: 104px; height: 46px; padding: 10px 14px; border-radius: var(--radius-md); }
 .message-form textarea { min-height: 46px; height: 46px; max-height: 150px; resize: none; overflow-y: auto; }
 .message-form .button { display: inline-grid; place-items: center; flex: 0 0 46px; width: 46px; min-width: 46px; height: 46px; padding: 0; border-radius: 50%; }
 .message-form.is-sending { opacity: .78; }
