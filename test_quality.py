@@ -11,7 +11,7 @@ from werkzeug.datastructures import FileStorage
 from analytics.duplicates import duplicate_score
 from app import create_app
 from app.extensions import db
-from app.main.routes import _boundary_contains, _save_photo, _similar_reports
+from app.main.routes import _boundary_contains, _save_photo, _save_photo_details, _similar_reports
 from app.models import Report, ReportStatusHistory, User
 from app.services.classifier import classify_report
 
@@ -91,6 +91,22 @@ class QualityTests(unittest.TestCase):
         self.assertRegex(filename, r"^[a-f0-9]{32}\.png$")
         self.assertTrue((TestConfig.UPLOAD_FOLDER / filename).exists())
 
+    def test_upload_preserves_original_and_auto_orients_display_copy(self):
+        stream = BytesIO()
+        image = Image.new("RGB", (20, 40), "#9FA1FF")
+        exif = Image.Exif()
+        exif[274] = 6
+        image.save(stream, format="JPEG", exif=exif)
+        original_bytes = stream.getvalue()
+        stream.seek(0)
+
+        asset, error = _save_photo_details(FileStorage(stream=stream, filename="phone.jpg"))
+        self.assertIsNone(error)
+        self.assertEqual((TestConfig.UPLOAD_FOLDER / asset.original_path).read_bytes(), original_bytes)
+        with Image.open(TestConfig.UPLOAD_FOLDER / asset.display_path) as display:
+            self.assertEqual(display.size, (40, 20))
+        self.assertEqual((asset.width, asset.height), (40, 20))
+
     def test_admin_login_and_status_transition(self):
         report = Report(user_id=self.user.id, tracking_code="VC-2026-TEST1", title="Problem rruge", description="Përshkrim i mjaftueshëm për test.", category="Gropa në rrugë", village="Viti", address_text="Qendër", status="pending", urgency_score=40)
         db.session.add(report)
@@ -110,9 +126,12 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(refreshed.history[-1].new_status, "in_review")
 
     def test_admin_can_view_report_photo(self):
-        filename = "admin-photo-test.png"
-        Image.new("RGB", (24, 24), "#9FA1FF").save(TestConfig.UPLOAD_FOLDER / filename)
-        report = Report(user_id=self.user.id, tracking_code="VC-2026-PHOTO", title="Raport me foto", description="Përshkrim i mjaftueshëm për foton.", category="Tjetër", village="Viti", address_text="Qendër", photo_path=filename, status="pending")
+        stream = BytesIO()
+        Image.new("RGB", (24, 24), "#9FA1FF").save(stream, format="PNG")
+        stream.seek(0)
+        asset, error = _save_photo_details(FileStorage(stream=stream, filename="admin-photo-test.png"))
+        self.assertIsNone(error)
+        report = Report(user_id=self.user.id, tracking_code="VC-2026-PHOTO", title="Raport me foto", description="Përshkrim i mjaftueshëm për foton.", category="Tjetër", village="Viti", address_text="Qendër", photo_path=asset.original_path, photo_display_path=asset.display_path, photo_width=asset.width, photo_height=asset.height, photo_mime=asset.mime_type, status="pending")
         db.session.add(report)
         db.session.commit()
 
@@ -120,9 +139,14 @@ class QualityTests(unittest.TestCase):
         detail = client.get(f"/admin/raportimet/{report.id}")
         self.assertEqual(detail.status_code, 200)
         self.assertIn(f"/admin/raportimet/{report.id}/foto".encode(), detail.data)
+        self.assertIn(f"/admin/raportimet/{report.id}/foto?variant=display".encode(), detail.data)
         photo = client.get(f"/admin/raportimet/{report.id}/foto")
         self.assertEqual(photo.status_code, 200)
         self.assertEqual(photo.mimetype, "image/png")
+        display = client.get(f"/admin/raportimet/{report.id}/foto?variant=display")
+        self.assertEqual(display.status_code, 200)
+        self.assertEqual(display.mimetype, "image/png")
+        display.close()
         photo.close()
 
     def test_unauthenticated_admin_is_redirected(self):

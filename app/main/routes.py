@@ -5,7 +5,6 @@ import os
 import uuid
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from flask import (
@@ -23,11 +22,9 @@ from flask import (
     url_for,
 )
 from flask_login import current_user
-from PIL import Image, UnidentifiedImageError
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import load_only
-from werkzeug.utils import secure_filename
 
 from analytics.duplicates import haversine_m
 from analytics.urgency import urgency_score
@@ -45,6 +42,7 @@ from ..models import (
 )
 from ..services.analytics import dashboard_payload, invalidate_dashboard_cache
 from ..services.classifier import classify_report
+from ..services.photos import find_photo, save_photo
 
 main_bp = Blueprint("main", __name__)
 _boundary_geometry = None
@@ -107,60 +105,17 @@ def _coords():
 
 
 def _save_photo(uploaded):
-    if not uploaded or not uploaded.filename:
-        return None, None
-    name = secure_filename(uploaded.filename)
-    extension = os.path.splitext(name)[1].lower()
-    if extension not in {".jpg", ".jpeg", ".png", ".webp"}:
-        return None, "Fotoja duhet të jetë JPG, PNG ose WEBP."
-    uploaded.stream.seek(0, os.SEEK_END)
-    size = uploaded.stream.tell()
-    uploaded.stream.seek(0)
-    if size > current_app.config["MAX_CONTENT_LENGTH"]:
-        return None, "Fotoja duhet të jetë më e vogël se 5 MB."
-    filename = f"{uuid.uuid4().hex}{extension}"
-    destination = os.path.join(str(current_app.config["UPLOAD_FOLDER"]), filename)
-    expected_formats = {".jpg": {"JPEG"}, ".jpeg": {"JPEG"}, ".png": {"PNG"}, ".webp": {"WEBP"}}
-    try:
-        with Image.open(uploaded.stream) as image:
-            if image.format not in expected_formats[extension]:
-                return None, "Përmbajtja e fotos nuk përputhet me formatin e deklaruar."
-            image.verify()
-        uploaded.stream.seek(0)
-        with Image.open(uploaded.stream) as image:
-            width, height = image.size
-            if width < 1 or height < 1 or width * height > 20_000_000:
-                return None, "Fotoja ka përmasa të palejuara."
-            image.load()
-            if extension in {".jpg", ".jpeg"}:
-                image = image.convert("RGB")
-                image.save(destination, format="JPEG", quality=88, optimize=True, progressive=True)
-            elif extension == ".png":
-                image.save(destination, format="PNG", optimize=True)
-            else:
-                image.save(destination, format="WEBP", quality=88, method=6)
-    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
-        if os.path.exists(destination):
-            os.remove(destination)
-        return None, "Fotoja nuk është një imazh i vlefshëm."
-    return filename, None
+    asset, error = save_photo(uploaded, current_app.config["UPLOAD_FOLDER"], current_app.config["MAX_CONTENT_LENGTH"])
+    return (asset.original_path if asset else None), error
+
+
+def _save_photo_details(uploaded):
+    return save_photo(uploaded, current_app.config["UPLOAD_FOLDER"], current_app.config["MAX_CONTENT_LENGTH"])
 
 
 def _photo_location(photo_path):
     """Find a stored photo in the current or legacy upload directory."""
-    if not photo_path:
-        return None
-    filename = Path(str(photo_path).replace("\\", "/")).name
-    if not filename:
-        return None
-    directories = (
-        Path(current_app.config["UPLOAD_FOLDER"]),
-        Path(current_app.root_path) / "static" / "uploads",
-    )
-    for directory in directories:
-        if (directory / filename).is_file():
-            return directory, filename
-    return None
+    return find_photo(photo_path, current_app.config["UPLOAD_FOLDER"], os.path.join(current_app.root_path, "static", "uploads"))
 
 
 def _similar_reports(title, description, category, lat=None, lng=None, exclude_id=None):
@@ -344,12 +299,12 @@ def report():
         category = request.form.get("category", "").strip()
         if category not in CATEGORIES:
             category = analysis["category"]
-        photo, photo_error = _save_photo(request.files.get("photo"))
+        photo_asset, photo_error = _save_photo_details(request.files.get("photo"))
         if photo_error:
             flash(photo_error, "error")
             return render_template("report.html", form=request.form)
         similar = _similar_reports(title, description, category, lat, lng)
-        item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
+        item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo_asset.original_path if photo_asset else None, photo_display_path=photo_asset.display_path if photo_asset else None, photo_width=photo_asset.width if photo_asset else None, photo_height=photo_asset.height if photo_asset else None, photo_mime=photo_asset.mime_type if photo_asset else None, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
         db.session.add(item)
         db.session.flush()
         item.tracking_code = f"VC-{datetime.now(UTC).year}-{item.id:05d}"
@@ -401,11 +356,16 @@ def report_photo(tracking_code):
         abort(403)
     if not item.photo_path:
         return render_template("errors/404.html"), 404
-    location = _photo_location(item.photo_path)
+    variant = request.args.get("variant", "original").lower()
+    requested_path = item.photo_display_path if variant == "display" else item.photo_path
+    location = _photo_location(requested_path) or _photo_location(item.photo_path)
     if not location:
         return render_template("errors/404.html"), 404
     directory, filename = location
-    return send_from_directory(str(directory), filename)
+    response = send_from_directory(str(directory), filename)
+    if variant != "display" and item.photo_mime:
+        response.mimetype = item.photo_mime
+    return response
 
 
 @main_bp.get("/raportet-e-mia")

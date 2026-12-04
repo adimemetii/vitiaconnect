@@ -34,6 +34,7 @@ from ..models import (
     User,
 )
 from ..services.analytics import dashboard_payload, invalidate_dashboard_cache
+from ..services.photos import find_photo
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -72,19 +73,7 @@ def _photo_location(photo_path):
     New uploads live outside the static directory. The second location keeps
     older records readable after the upload directory was moved for security.
     """
-    if not photo_path:
-        return None
-    filename = Path(str(photo_path).replace("\\", "/")).name
-    if not filename:
-        return None
-    directories = (
-        Path(current_app.config["UPLOAD_FOLDER"]),
-        Path(current_app.root_path) / "static" / "uploads",
-    )
-    for directory in directories:
-        if (directory / filename).is_file():
-            return directory, filename
-    return None
+    return find_photo(photo_path, current_app.config["UPLOAD_FOLDER"], Path(current_app.root_path) / "static" / "uploads")
 
 
 def _export_rows():
@@ -186,11 +175,16 @@ def report_detail(report_id):
 @admin_required
 def report_photo(report_id):
     item = db.get_or_404(Report, report_id)
-    location = _photo_location(item.photo_path)
+    variant = request.args.get("variant", "display").lower()
+    requested_path = item.photo_display_path if variant == "display" else item.photo_path
+    location = _photo_location(requested_path) or _photo_location(item.photo_path)
     if not location:
         abort(404)
     directory, filename = location
-    return send_from_directory(str(directory), filename)
+    response = send_from_directory(str(directory), filename)
+    if variant != "display" and item.photo_mime:
+        response.mimetype = item.photo_mime
+    return response
 
 
 @admin_bp.post("/raportimet/<int:report_id>/status")

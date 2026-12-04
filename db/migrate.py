@@ -28,5 +28,14 @@ with app.app_context():
         full_name = connection.exec_driver_sql("SHOW COLUMNS FROM `users` LIKE 'full_name'").fetchone()
         if not full_name:
             connection.exec_driver_sql("ALTER TABLE `users` ADD COLUMN `full_name` VARCHAR(160) NOT NULL DEFAULT '' AFTER `email`")
+        photo_columns = {
+            "photo_display_path": "VARCHAR(255) NULL AFTER `photo_path`",
+            "photo_width": "INT UNSIGNED NULL AFTER `photo_display_path`",
+            "photo_height": "INT UNSIGNED NULL AFTER `photo_width`",
+            "photo_mime": "VARCHAR(80) NULL AFTER `photo_height`",
+        }
+        for column, definition in photo_columns.items():
+            if not connection.exec_driver_sql(f"SHOW COLUMNS FROM `reports` LIKE '{column}'").fetchone():
+                connection.exec_driver_sql(f"ALTER TABLE `reports` ADD COLUMN `{column}` {definition}")
         connection.commit()
     print("Schema applied successfully. No database was created or dropped.")

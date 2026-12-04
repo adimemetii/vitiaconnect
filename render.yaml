@@ -18,3 +18,9 @@ services:
         value: "false"
       - key: COOKIE_SECURE
         value: "true"
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+    disk:
+      name: vitiaconnect-uploads
+      mountPath: /var/data
+      sizeGB: 1

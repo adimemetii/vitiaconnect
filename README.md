@@ -22,6 +22,10 @@ Admini ka CSV, Excel dhe PDF. Për Excel/PDF instalohen `openpyxl` dhe `reportla
 
 Për Render përdoret `render.yaml` dhe `gunicorn wsgi:app`. Në Aiven krijohet MySQL/MariaDB, pastaj `DATABASE_URL` vendoset si secret në Render. Vendos gjithashtu `SECRET_KEY`, `COOKIE_SECURE=true` dhe një `ADMIN_PASSWORD` të ri në production; kredenciali development i adminit është `admin / admini123`.
 
+### Fotot e raportimeve
+
+Fotot ruhen si origjinal i pandryshuar dhe si kopje PNG e orientuar sipas EXIF-it për shfaqje në browser. Në production, `UPLOAD_FOLDER` duhet të jetë në disk persistent; `render.yaml` krijon `/var/data/uploads`. Pas migrimit të databazës, kontrollo dhe rikthe fotot ekzistuese me `python scripts/repair_report_photos.py --dry-run`, pastaj pa `--dry-run`.
+
 VitiaConnect është platforma responsive e Komunës së Vitisë për raportimin, gjurmimin dhe menaxhimin e problemeve komunale. Ndërfaqja është në shqip dhe përfshin hartë publike, panel qytetari, mesazhe, dashboard administrativ, PWA, dark mode dhe layout mobile-first.
 
 ## Funksionalitetet

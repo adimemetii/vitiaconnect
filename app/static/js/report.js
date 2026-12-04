@@ -42,6 +42,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const file = document.querySelector('#photo');
   const zone = document.querySelector('#upload-zone');
+  if (file) file.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
+  const uploadHint = zone?.querySelector('small');
+  if (uploadHint) uploadHint.textContent = 'JPG, PNG, WEBP, HEIC ose HEIF · maksimumi 5 MB';
   let previewUrl;
   file?.addEventListener('change', () => {
     const selected = file.files[0];

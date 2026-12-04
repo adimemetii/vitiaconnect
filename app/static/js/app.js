@@ -27,6 +27,26 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-dismiss]').forEach(button => button.addEventListener('click', () => dismissToast(button.closest('.toast'))));
   setTimeout(() => document.querySelectorAll('.toast').forEach(dismissToast), 4700);
 
+  document.querySelectorAll('[data-report-photo]').forEach(container => {
+    const image = container.querySelector('[data-photo-image]');
+    const error = container.querySelector('[data-photo-error]');
+    const retry = container.querySelector('[data-photo-retry]');
+    if (!image || !error) return;
+    const showPhotoError = () => {
+      image.hidden = true;
+      error.hidden = false;
+    };
+    image.addEventListener('error', showPhotoError);
+    if (image.complete && image.naturalWidth === 0) showPhotoError();
+    retry?.addEventListener('click', event => {
+      event.preventDefault();
+      image.hidden = false;
+      error.hidden = true;
+      const separator = image.dataset.photoSrc.includes('?') ? '&' : '?';
+      image.src = `${image.dataset.photoSrc}${separator}retry=${Date.now()}`;
+    });
+  });
+
   const readCookie = name => document.cookie.split('; ').find(value => value.startsWith(name + '='))?.split('=')[1];
   const savedTheme = localStorage.getItem('vc-theme') || readCookie('vc-theme');
   const setTheme = theme => {

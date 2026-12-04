@@ -75,8 +75,9 @@ class Config:
     PERMANENT_SESSION_LIFETIME = int(os.getenv("SESSION_HOURS", "8")) * 3600
     MAX_FORM_MEMORY_SIZE = 512 * 1024
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_MB", "5")) * 1024 * 1024
-    # Keep user photos outside Flask's public static directory; access goes through an ownership-checked route.
-    UPLOAD_FOLDER = BASE_DIR / "uploads"
+    # Keep user photos outside Flask's public static directory; in production
+    # point this at a persistent Render disk or another mounted volume.
+    UPLOAD_FOLDER = Path(os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "uploads"))).expanduser()
     SESSION_HOURS = int(os.getenv("SESSION_HOURS", "8"))
     ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")

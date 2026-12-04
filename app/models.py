@@ -72,6 +72,10 @@ class Report(db.Model):
     address_text = db.Column(db.String(220))
     village = db.Column(db.String(120))
     photo_path = db.Column(db.String(255))
+    photo_display_path = db.Column(db.String(255))
+    photo_width = db.Column(db.Integer)
+    photo_height = db.Column(db.Integer)
+    photo_mime = db.Column(db.String(80))
     status = db.Column(db.String(30), nullable=False, default="pending", index=True)
     urgency_score = db.Column(db.Integer, default=25)
     duplicate_of = db.Column(db.Integer, db.ForeignKey("reports.id"), nullable=True)
@@ -97,8 +101,12 @@ class Report(db.Model):
     def public_photo_url(self):
         return f"/raporto/{self.tracking_code}/foto" if self.photo_path else None
 
+    @property
+    def public_photo_display_url(self):
+        return f"/raporto/{self.tracking_code}/foto?variant=display" if self.photo_path else None
+
     def to_dict(self, include_private=False):
-        result = {"id": self.id, "tracking_code": self.tracking_code, "title": self.title, "description": self.description, "category": self.category, "latitude": self.latitude, "longitude": self.longitude, "address_text": self.address_text, "village": self.village, "photo_url": self.public_photo_url, "status": self.status, "status_label": self.status_label, "urgency_score": self.urgency_score, "priority_label": self.priority_label, "upvotes": self.upvotes, "created_at": self.created_at.isoformat() if self.created_at else None, "updated_at": self.updated_at.isoformat() if self.updated_at else None}
+        result = {"id": self.id, "tracking_code": self.tracking_code, "title": self.title, "description": self.description, "category": self.category, "latitude": self.latitude, "longitude": self.longitude, "address_text": self.address_text, "village": self.village, "photo_url": self.public_photo_url, "photo_display_url": self.public_photo_display_url, "photo_width": self.photo_width, "photo_height": self.photo_height, "status": self.status, "status_label": self.status_label, "urgency_score": self.urgency_score, "priority_label": self.priority_label, "upvotes": self.upvotes, "created_at": self.created_at.isoformat() if self.created_at else None, "updated_at": self.updated_at.isoformat() if self.updated_at else None}
         if include_private:
             result["user"] = {"id": self.user.id, "username": self.user.username, "email": self.user.email} if self.user else None
         return result
