@@ -38,30 +38,19 @@ def mysql_url():
             explicit = explicit.replace("://", "+pymysql://", 1)
         if not explicit.startswith(("mysql+pymysql://", "mariadb+pymysql://")):
             raise RuntimeError("VitiaConnect requires a MySQL/MariaDB DATABASE_URL.")
-        # Aiven's MySQL URI uses ssl-mode=REQUIRED, while SQLAlchemy's
-        # PyMySQL dialect expects SSL options such as ssl_check_hostname.
-        # Convert the Aiven form without exposing or hardcoding credentials.
+        # Aiven's MySQL URI uses ssl-mode=REQUIRED. Remove that provider
+        # option from the URL; the valid PyMySQL SSL mapping is supplied via
+        # connect_args below without exposing or hardcoding credentials.
         parsed = urlsplit(explicit)
         query = dict(parse_qsl(parsed.query, keep_blank_values=True))
         ssl_mode = query.pop("ssl-mode", query.pop("sslmode", "")).upper()
         ssl_ca = os.getenv("DB_SSL_CA")
-        if ssl_ca:
-            query.setdefault("ssl_ca", ssl_ca)
-        if ssl_mode == "REQUIRED":
-            query.setdefault("ssl_check_hostname", "false")
-        elif ssl_mode in {"VERIFY_CA", "VERIFY_IDENTITY"}:
-            if not ssl_ca:
-                raise RuntimeError("DB_SSL_CA must be set when DATABASE_URL uses verified Aiven SSL.")
-            query.setdefault("ssl_check_hostname", "true" if ssl_mode == "VERIFY_IDENTITY" else "false")
-        elif ssl_ca:
-            query.setdefault("ssl_check_hostname", "true")
-        elif _bool("DB_SSL"):
-            # PyMySQL enables TLS when an ssl mapping is supplied.  The
-            # connect_args below carries the actual options for this case.
-            query.setdefault("ssl", "true")
+        if ssl_mode in {"VERIFY_CA", "VERIFY_IDENTITY"} and not ssl_ca:
+            raise RuntimeError("DB_SSL_CA must be set when DATABASE_URL uses verified Aiven SSL.")
         if ssl_mode or ssl_ca:
             explicit = urlunsplit(parsed._replace(query=urlencode(query)))
         return explicit
+
     if not _local_database_defaults_allowed():
         required = ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD")
         missing = [name for name in required if not os.getenv(name)]
@@ -82,27 +71,34 @@ def mysql_url():
 def database_info(database_uri):
     """Return safe connection metadata for logs; never include the password."""
     parsed = urlsplit(database_uri)
+    raw_url = os.getenv("DATABASE_URL", "")
+    raw_query = dict(parse_qsl(urlsplit(raw_url).query, keep_blank_values=True))
     return {
         "driver": parsed.scheme,
         "host": parsed.hostname or "unknown",
         "port": parsed.port or 3306,
         "database": parsed.path.lstrip("/") or "unknown",
         "user": parsed.username or "unknown",
-        "ssl": _bool("DB_SSL") or bool(parsed.query and ("ssl" in parsed.query or "ssl-mode" in parsed.query)),
+        "ssl": _bool("DB_SSL") or bool(os.getenv("DB_SSL_CA")) or bool(raw_query.get("ssl-mode")),
     }
 
 
 def database_connect_args():
     args = {"connect_timeout": int(os.getenv("DB_CONNECT_TIMEOUT", "10"))}
-    if _bool("DB_SSL"):
+    raw_url = os.getenv("DATABASE_URL", "")
+    raw_query = dict(parse_qsl(urlsplit(raw_url).query, keep_blank_values=True))
+    ssl_mode = raw_query.get("ssl-mode", raw_query.get("sslmode", "")).upper()
+    ssl_ca = os.getenv("DB_SSL_CA") or raw_query.get("ssl_ca")
+    ssl_required = _bool("DB_SSL") or bool(ssl_ca) or bool(ssl_mode)
+    if ssl_required:
         ssl_options = {}
-        ssl_ca = os.getenv("DB_SSL_CA")
         if ssl_ca:
             ssl_options["ca"] = ssl_ca
+        verify = _bool("DB_SSL_VERIFY") or ssl_mode in {"VERIFY_CA", "VERIFY_IDENTITY"}
+        if verify:
+            ssl_options["verify_mode"] = "required"
+            ssl_options["check_hostname"] = ssl_mode == "VERIFY_IDENTITY" or _bool("DB_SSL_VERIFY")
         args["ssl"] = ssl_options
-        if _bool("DB_SSL_VERIFY"):
-            args["ssl_verify_cert"] = True
-            args["ssl_verify_identity"] = True
     return args
 
 
