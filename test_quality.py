@@ -109,6 +109,22 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(refreshed.status, "in_review")
         self.assertEqual(refreshed.history[-1].new_status, "in_review")
 
+    def test_admin_can_view_report_photo(self):
+        filename = "admin-photo-test.png"
+        Image.new("RGB", (24, 24), "#9FA1FF").save(TestConfig.UPLOAD_FOLDER / filename)
+        report = Report(user_id=self.user.id, tracking_code="VC-2026-PHOTO", title="Raport me foto", description="Përshkrim i mjaftueshëm për foton.", category="Tjetër", village="Viti", address_text="Qendër", photo_path=filename, status="pending")
+        db.session.add(report)
+        db.session.commit()
+
+        client = self.login()
+        detail = client.get(f"/admin/raportimet/{report.id}")
+        self.assertEqual(detail.status_code, 200)
+        self.assertIn(f"/admin/raportimet/{report.id}/foto".encode(), detail.data)
+        photo = client.get(f"/admin/raportimet/{report.id}/foto")
+        self.assertEqual(photo.status_code, 200)
+        self.assertEqual(photo.mimetype, "image/png")
+        photo.close()
+
     def test_unauthenticated_admin_is_redirected(self):
         response = self.app.test_client().get("/admin/dashboard")
         self.assertEqual(response.status_code, 302)

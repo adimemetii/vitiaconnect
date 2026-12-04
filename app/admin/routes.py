@@ -1,16 +1,20 @@
 import csv
 import io
 from datetime import UTC, datetime
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from flask import (
     Blueprint,
+    abort,
+    current_app,
     flash,
     jsonify,
     make_response,
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
@@ -62,6 +66,27 @@ def _log(action, details=""):
     db.session.add(ActivityLog(admin_id=session.get("user_id"), action=action, details=details, ip=request.remote_addr))
 
 
+def _photo_location(photo_path):
+    """Return the directory and safe filename for a stored report photo.
+
+    New uploads live outside the static directory. The second location keeps
+    older records readable after the upload directory was moved for security.
+    """
+    if not photo_path:
+        return None
+    filename = Path(str(photo_path).replace("\\", "/")).name
+    if not filename:
+        return None
+    directories = (
+        Path(current_app.config["UPLOAD_FOLDER"]),
+        Path(current_app.root_path) / "static" / "uploads",
+    )
+    for directory in directories:
+        if (directory / filename).is_file():
+            return directory, filename
+    return None
+
+
 def _export_rows():
     rows = []
     for item in Report.query.options(joinedload(Report.user)).order_by(Report.created_at.desc()).all():
@@ -109,7 +134,7 @@ def dashboard():
     sort_columns = {"id": Report.id, "created_at": Report.created_at, "status": Report.status, "category": Report.category, "updated_at": Report.updated_at}
     sort_column = sort_columns.get(sort, Report.created_at)
     query = Report.query.options(
-        load_only(Report.id, Report.user_id, Report.tracking_code, Report.title, Report.category, Report.status, Report.urgency_score, Report.created_at, Report.updated_at),
+        load_only(Report.id, Report.user_id, Report.tracking_code, Report.title, Report.category, Report.photo_path, Report.status, Report.urgency_score, Report.created_at, Report.updated_at),
         joinedload(Report.user).load_only(User.id, User.username, User.full_name),
     )
     if status:
@@ -155,6 +180,17 @@ def map_view():
 @admin_required
 def report_detail(report_id):
     return render_template("admin/report_detail.html", admin_layout=True, report=db.get_or_404(Report, report_id))
+
+
+@admin_bp.get("/raportimet/<int:report_id>/foto")
+@admin_required
+def report_photo(report_id):
+    item = db.get_or_404(Report, report_id)
+    location = _photo_location(item.photo_path)
+    if not location:
+        abort(404)
+    directory, filename = location
+    return send_from_directory(str(directory), filename)
 
 
 @admin_bp.post("/raportimet/<int:report_id>/status")

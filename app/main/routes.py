@@ -5,6 +5,7 @@ import os
 import uuid
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from flask import (
@@ -143,6 +144,23 @@ def _save_photo(uploaded):
             os.remove(destination)
         return None, "Fotoja nuk është një imazh i vlefshëm."
     return filename, None
+
+
+def _photo_location(photo_path):
+    """Find a stored photo in the current or legacy upload directory."""
+    if not photo_path:
+        return None
+    filename = Path(str(photo_path).replace("\\", "/")).name
+    if not filename:
+        return None
+    directories = (
+        Path(current_app.config["UPLOAD_FOLDER"]),
+        Path(current_app.root_path) / "static" / "uploads",
+    )
+    for directory in directories:
+        if (directory / filename).is_file():
+            return directory, filename
+    return None
 
 
 def _similar_reports(title, description, category, lat=None, lng=None, exclude_id=None):
@@ -383,7 +401,11 @@ def report_photo(tracking_code):
         abort(403)
     if not item.photo_path:
         return render_template("errors/404.html"), 404
-    return send_from_directory(str(current_app.config["UPLOAD_FOLDER"]), item.photo_path)
+    location = _photo_location(item.photo_path)
+    if not location:
+        return render_template("errors/404.html"), 404
+    directory, filename = location
+    return send_from_directory(str(directory), filename)
 
 
 @main_bp.get("/raportet-e-mia")

@@ -170,6 +170,14 @@
 .detail-description { margin: 16px 0; color: var(--muted); line-height: 1.72; white-space: pre-line; }
 .admin-detail-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: .78rem; }
 .report-photo { width: 100%; max-height: 380px; margin-top: 18px; object-fit: cover; border-radius: 14px; }
+.admin-report-media { margin: 18px 0 0; }
+.admin-report-media a { display: block; overflow: hidden; border-radius: 14px; background: var(--surface-muted); }
+.admin-report-media .report-photo { display: block; margin-top: 0; cursor: zoom-in; transition: transform .2s ease; }
+.admin-report-media a:hover .report-photo { transform: scale(1.015); }
+.admin-report-media figcaption { margin-top: 8px; color: var(--muted); font-size: .72rem; }
+.report-table-photo { display: block; width: 58px; height: 42px; overflow: hidden; border-radius: 8px; background: var(--surface-muted); }
+.report-table-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.report-table-no-photo { color: var(--muted); }
 .detail-map { height: 290px; margin-top: 18px; overflow: hidden; border-radius: 14px; }
 .action-card { align-self: start; }
 .action-card + .action-card { margin-top: 18px; }
