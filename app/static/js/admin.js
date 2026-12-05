@@ -1,4 +1,111 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const filterForm = document.querySelector('#admin-report-filters');
+  if (filterForm) {
+    const searchInput = filterForm.querySelector('[name="q"]');
+    const summary = document.querySelector('[data-filter-summary]');
+    const count = summary?.querySelector('[data-filter-count]');
+    const chips = summary?.querySelector('[data-filter-chips]');
+    const dateDisplays = [...filterForm.querySelectorAll('[data-date-display]')];
+    const formatIsoDate = value => {
+      const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
+    };
+    const toIsoDate = value => {
+      const match = String(value || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!match) return '';
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
+      return `${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+    };
+    const formatDateInput = input => {
+      const digits = input.value.replace(/\D/g, '').slice(0, 8);
+      input.value = digits.length > 4 ? `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}` : digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+      const hidden = document.getElementById(input.dataset.dateTarget);
+      const iso = toIsoDate(input.value);
+      if (hidden) hidden.value = iso;
+      input.setCustomValidity(input.value && !iso ? 'Përdor formatin dd/mm/vvvv.' : '');
+    };
+    dateDisplays.forEach(input => {
+      const hidden = document.getElementById(input.dataset.dateTarget);
+      if (hidden) input.value = formatIsoDate(hidden.value);
+      input.addEventListener('input', () => { formatDateInput(input); updateFilterSummary(); });
+      input.addEventListener('change', applyFilters);
+    });
+    const filterEntries = () => {
+      const selectEntry = (name, label) => {
+        const select = filterForm.elements[name];
+        return { key: name, label, value: select?.value ? select.options[select.selectedIndex].text : '' };
+      };
+      return [
+        { key: 'q', label: 'Kërkim', value: searchInput?.value.trim() || '' },
+        selectEntry('status', 'Statusi'),
+        selectEntry('category', 'Kategoria'),
+        selectEntry('village', 'Zona'),
+        selectEntry('user', 'Përgjegjësi'),
+        { key: 'date_from', label: 'Nga', value: dateDisplays[0]?.value || '' },
+        { key: 'date_to', label: 'Deri', value: dateDisplays[1]?.value || '' },
+      ].filter(entry => entry.value);
+    };
+    function updateFilterSummary() {
+      const entries = filterEntries();
+      if (count) count.textContent = `${entries.length} aktive`;
+      if (!chips) return;
+      chips.replaceChildren(...entries.map(entry => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'admin-filter-chip';
+        chip.dataset.removeFilter = entry.key;
+        const chipText = document.createElement('span');
+        chipText.textContent = `${entry.label}: ${entry.value}`;
+        const chipClose = document.createElement('span');
+        chipClose.setAttribute('aria-hidden', 'true');
+        chipClose.textContent = '×';
+        chip.append(chipText, chipClose);
+        chip.addEventListener('click', () => {
+          const field = filterForm.elements[entry.key];
+          if (entry.key === 'date_from' || entry.key === 'date_to') {
+            const display = dateDisplays[entry.key === 'date_from' ? 0 : 1];
+            const hidden = document.getElementById(display.dataset.dateTarget);
+            display.value = '';
+            if (hidden) hidden.value = '';
+            display.setCustomValidity('');
+          } else if (field) field.value = '';
+          updateFilterSummary();
+          applyFilters();
+        });
+        return chip;
+      }));
+    }
+    const syncDates = () => {
+      let valid = true;
+      dateDisplays.forEach(input => {
+        formatDateInput(input);
+        if (input.validationMessage) valid = false;
+      });
+      return valid;
+    };
+    function applyFilters() {
+      if (!syncDates()) return;
+      updateFilterSummary();
+      if (typeof filterForm.requestSubmit === 'function') filterForm.requestSubmit();
+      else filterForm.submit();
+    }
+    filterForm.addEventListener('submit', event => {
+      if (!syncDates()) event.preventDefault();
+    });
+    filterForm.querySelectorAll('select').forEach(select => select.addEventListener('change', applyFilters));
+    let searchTimer;
+    searchInput?.addEventListener('input', () => {
+      updateFilterSummary();
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(applyFilters, 300);
+    });
+    updateFilterSummary();
+  }
+
   const selectAll = document.querySelector('[data-select-all]');
   const rowChecks = [...document.querySelectorAll('input[name="report_ids"]')];
   selectAll?.addEventListener('change', () => {
