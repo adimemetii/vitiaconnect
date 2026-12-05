@@ -1,10 +1,11 @@
-from flask import Blueprint, jsonify, request, session, url_for
+from flask import Blueprint, current_app, jsonify, request, session, url_for
 from flask_login import current_user
-from sqlalchemy.orm import defer, load_only
+from sqlalchemy.orm import defer, joinedload, load_only
 
 from ..auth.decorators import admin_required, login_required
+from ..extensions import db
 from ..main.routes import _similar_reports
-from ..models import Report
+from ..models import Report, User
 from ..services.analytics import dashboard_payload
 from ..services.classifier import classify_report
 
@@ -57,7 +58,16 @@ def admin_reports():
 
     payload = []
     for item in query.limit(500).all():
-        has_photo = bool(item.photo_path)
+        images = []
+        photo_url = None
+        photo_display_url = None
+        if item.photo_path:
+            try:
+                photo_url = url_for("admin.report_photo", report_id=item.id, variant="original")
+                photo_display_url = url_for("admin.report_photo", report_id=item.id, variant="display")
+                images.append(photo_display_url)
+            except Exception:
+                current_app.logger.exception("admin_report_photo_url_failed report_id=%s", item.id)
         payload.append({
             "id": item.id,
             "tracking_code": item.tracking_code,
@@ -73,12 +83,50 @@ def admin_reports():
             "created_at": item.created_at.isoformat() if item.created_at else None,
             "updated_at": item.updated_at.isoformat() if item.updated_at else None,
             "detail_url": url_for("admin.report_detail", report_id=item.id),
-            "photo_url": url_for("admin.report_photo", report_id=item.id, variant="original") if has_photo else None,
-            "photo_display_url": url_for("admin.report_photo", report_id=item.id, variant="display") if has_photo else None,
+            "photo_url": photo_url,
+            "photo_display_url": photo_display_url,
+            "images": images,
             "photo_width": item.photo_width,
             "photo_height": item.photo_height,
         })
     return jsonify({"reports": payload})
+
+
+@api_bp.get("/admin/reports/<int:report_id>")
+@admin_required
+def admin_report_detail(report_id):
+    """Return one report with a stable, admin-authorized photo URL array."""
+    try:
+        item = Report.query.options(
+            defer(Report.photo_blob),
+            defer(Report.photo_display_blob),
+            joinedload(Report.user).load_only(User.id, User.username, User.email, User.full_name),
+        ).filter_by(id=report_id).first()
+        if item is None:
+            return jsonify({"error": "Raportimi nuk u gjet.", "images": []}), 404
+
+        payload = item.to_dict(include_private=True)
+        images = []
+        photo_url = None
+        photo_display_url = None
+        if item.photo_path:
+            try:
+                photo_url = url_for("admin.report_photo", report_id=item.id, variant="original")
+                photo_display_url = url_for("admin.report_photo", report_id=item.id, variant="display")
+                images.append(photo_display_url)
+            except Exception:
+                current_app.logger.exception("admin_report_photo_url_failed report_id=%s", item.id)
+        payload.update({
+            "images": images,
+            "photo_url": photo_url,
+            "photo_display_url": photo_display_url,
+            "detail_url": url_for("admin.report_detail", report_id=item.id),
+        })
+        return jsonify(payload)
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("admin_report_detail_failed report_id=%s", report_id)
+        return jsonify({"error": "Detajet e raportimit nuk mund të ngarkoheshin.", "images": []}), 500
 
 
 @api_bp.get("/my-reports")
@@ -92,6 +140,9 @@ def my_reports():
         if item.photo_path:
             report["photo_url"] = url_for("main.report_photo", tracking_code=item.tracking_code, variant="original")
             report["photo_display_url"] = url_for("main.report_photo", tracking_code=item.tracking_code, variant="display")
+            report["images"] = [report["photo_display_url"]]
+        else:
+            report["images"] = []
         payload.append(report)
     return jsonify({"reports": payload})
 

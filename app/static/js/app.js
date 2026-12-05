@@ -33,18 +33,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const retry = container.querySelector('[data-photo-retry]');
     if (!image || !error) return;
     const showPhotoError = () => {
+      container.classList.remove('is-loading');
       image.hidden = true;
       error.hidden = false;
     };
+    const showPhoto = () => container.classList.remove('is-loading');
     image.addEventListener('error', showPhotoError);
-    if (image.complete && image.naturalWidth === 0) showPhotoError();
+    image.addEventListener('load', showPhoto);
+    if (image.complete) {
+      if (image.naturalWidth === 0) showPhotoError();
+      else showPhoto();
+    }
     retry?.addEventListener('click', event => {
       event.preventDefault();
       image.hidden = false;
       error.hidden = true;
+      container.classList.add('is-loading');
       const separator = image.dataset.photoSrc.includes('?') ? '&' : '?';
       image.src = `${image.dataset.photoSrc}${separator}retry=${Date.now()}`;
     });
+  });
+
+  const photoLightbox = document.querySelector('[data-photo-lightbox]');
+  const lightboxImage = photoLightbox?.querySelector('[data-photo-lightbox-image]');
+  document.querySelectorAll('[data-photo-lightbox-trigger]').forEach(button => button.addEventListener('click', () => {
+    if (!photoLightbox || !lightboxImage) return;
+    lightboxImage.src = button.dataset.photoZoomSrc;
+    photoLightbox.showModal();
+  }));
+  document.querySelector('[data-photo-lightbox-close]')?.addEventListener('click', () => photoLightbox?.close());
+  photoLightbox?.addEventListener('click', event => {
+    if (event.target === photoLightbox) photoLightbox.close();
   });
 
   const readCookie = name => document.cookie.split('; ').find(value => value.startsWith(name + '='))?.split('=')[1];

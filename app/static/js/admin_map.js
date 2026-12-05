@@ -29,16 +29,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (report.latitude == null || report.longitude == null) return;
         const marker = L.circleMarker([report.latitude, report.longitude], { radius: 8, color: '#fff', weight: 2, fillColor: colors[report.status] || '#2563eb', fillOpacity: .95 }).addTo(map);
         const photo = report.photo_display_url
-          ? `<div class="map-popup-photo"><img src="${escapeHtml(report.photo_display_url)}" alt="" loading="lazy"><span>Fotoja nuk është e disponueshme</span></div>`
+          ? `<div class="map-popup-photo is-loading"><img src="${escapeHtml(report.photo_display_url)}" alt="Foto e raportimit ${escapeHtml(report.tracking_code)}" loading="lazy"><span>Fotoja nuk është e disponueshme</span></div>`
           : '<div class="map-popup-photo is-missing"><span>Pa fotografi</span></div>';
         marker.bindPopup(`<article class="map-popup-card">${photo}<div class="map-popup-copy"><strong>${escapeHtml(report.tracking_code)}</strong><h3>${escapeHtml(report.title || report.category)}</h3><span class="map-popup-meta">${escapeHtml(report.village || report.address_text || 'Lokacion pa adresë')} · ${escapeHtml(report.status_label)}</span><a class="map-popup-link" href="${escapeHtml(report.detail_url)}">Hap detajet →</a></div></article>`);
         marker.on('popupopen', event => {
           const image = event.popup.getElement()?.querySelector('.map-popup-photo img');
           const container = image?.closest('.map-popup-photo');
+          image?.addEventListener('load', () => container?.classList.remove('is-loading'), { once: true });
           image?.addEventListener('error', () => {
             image.hidden = true;
+            container?.classList.remove('is-loading');
             container?.classList.add('is-missing');
           }, { once: true });
+          if (image?.complete) {
+            if (image.naturalWidth === 0) {
+              image.hidden = true;
+              container?.classList.remove('is-loading');
+              container?.classList.add('is-missing');
+            } else container?.classList.remove('is-loading');
+          }
         });
         layers.push(marker);
       });
