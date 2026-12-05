@@ -117,7 +117,14 @@ def main():
             assert response.mimetype.startswith("image/"), response.mimetype
         print("3/5 image URLs return HTTP 200 and image/*: PASS")
 
-        html_detail = admin_client.get(f"/admin/raportimet/{report_id}")
+        map_feed = admin_client.get("/api/admin/reports")
+        assert map_feed.status_code == 200
+        map_report = next(
+            item for item in map_feed.get_json()["reports"]
+            if item["id"] == report_id
+        )
+        assert map_report["images"] == images
+        html_detail = admin_client.get(map_report["detail_url"])
         assert html_detail.status_code == 200, f"HTTP {html_detail.status_code}"
         no_photo_detail = admin_client.get(f"/api/admin/reports/{no_photo_report_id}")
         assert no_photo_detail.status_code == 200
