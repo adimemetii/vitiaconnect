@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import bcrypt
 from flask_login import UserMixin
 from sqlalchemy import Index, UniqueConstraint
+from sqlalchemy.dialects.mysql import LONGBLOB
 
 from .extensions import db
 
@@ -79,6 +80,10 @@ class Report(db.Model):
     photo_width = db.Column(db.Integer)
     photo_height = db.Column(db.Integer)
     photo_mime = db.Column(db.String(80))
+    # Render's free filesystem is ephemeral. Keep a durable copy in Aiven so
+    # report photos survive restarts without requiring a Render disk.
+    photo_blob = db.Column(db.LargeBinary().with_variant(LONGBLOB(), "mysql"))
+    photo_display_blob = db.Column(db.LargeBinary().with_variant(LONGBLOB(), "mysql"))
     status = db.Column(db.String(30), nullable=False, default="pending", index=True)
     urgency_score = db.Column(db.Integer, default=25)
     duplicate_of = db.Column(db.Integer, db.ForeignKey("reports.id"), nullable=True)

@@ -27,12 +27,8 @@ services:
       - key: COOKIE_SECURE
         value: "true"
       - key: UPLOAD_FOLDER
-        value: /var/data/uploads
+        value: /tmp/vitiaconnect-uploads
       - key: MAX_UPLOAD_MB
         value: "10"
       - key: PUBLIC_BASE_URL
         sync: false
-    disk:
-      name: vitiaconnect-uploads
-      mountPath: /var/data
-      sizeGB: 1

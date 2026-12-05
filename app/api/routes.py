@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request, session, url_for
 from flask_login import current_user
-from sqlalchemy.orm import load_only
+from sqlalchemy.orm import defer, load_only
 
 from ..auth.decorators import admin_required, login_required
 from ..main.routes import _similar_reports
@@ -85,7 +85,7 @@ def admin_reports():
 @login_required
 def my_reports():
     payload = []
-    for item in Report.query.filter_by(user_id=current_user.id).order_by(Report.created_at.desc()).all():
+    for item in Report.query.options(defer(Report.photo_blob), defer(Report.photo_display_blob)).filter_by(user_id=current_user.id).order_by(Report.created_at.desc()).all():
         report = item.to_dict()
         # Always point the citizen map/history back to the protected route.
         # Stored absolute URLs may refer to an old host after a deployment.

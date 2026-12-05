@@ -58,6 +58,8 @@ with app.app_context():
         report.photo_width = width
         report.photo_height = height
         report.photo_mime = "image/jpeg" if extension in {".heic", ".heif"} else PHOTO_MIME_TYPES.get(extension)
+        report.photo_blob = (upload_folder / (report.photo_source_path or report.photo_path)).read_bytes()
+        report.photo_display_blob = display_path.read_bytes()
         public_base = app.config.get("PUBLIC_BASE_URL", "")
         if public_base:
             report.photo_url = f"{public_base}/raporto/{report.tracking_code}/foto?variant=original"

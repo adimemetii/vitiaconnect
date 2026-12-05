@@ -188,6 +188,8 @@ class QualityTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         created = Report.query.filter_by(title="Raportim test me foto", user_id=self.user.id).order_by(Report.id.desc()).first()
         self.assertIsNotNone(created)
+        self.assertTrue(created.photo_blob)
+        self.assertTrue(created.photo_display_blob)
         self.assertTrue(created.photo_url.startswith("http://localhost/raporto/"))
         self.assertTrue(created.photo_display_url.startswith("http://localhost/raporto/"))
         original = client.get(urlsplit(created.photo_url).path + "?" + urlsplit(created.photo_url).query)
@@ -196,6 +198,14 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(display.status_code, 200)
         original.close()
         display.close()
+        (TestConfig.UPLOAD_FOLDER / created.photo_path).unlink()
+        (TestConfig.UPLOAD_FOLDER / created.photo_display_path).unlink()
+        persisted_original = client.get(urlsplit(created.photo_url).path + "?" + urlsplit(created.photo_url).query)
+        persisted_display = client.get(urlsplit(created.photo_display_url).path + "?" + urlsplit(created.photo_display_url).query)
+        self.assertEqual(persisted_original.status_code, 200)
+        self.assertEqual(persisted_display.status_code, 200)
+        persisted_original.close()
+        persisted_display.close()
 
     def test_unauthenticated_admin_is_redirected(self):
         response = self.app.test_client().get("/admin/dashboard")

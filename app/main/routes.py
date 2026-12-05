@@ -16,6 +16,7 @@ from flask import (
     jsonify,
     redirect,
     render_template,
+    Response,
     request,
     send_file,
     send_from_directory,
@@ -25,7 +26,7 @@ from flask import (
 from flask_login import current_user
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import load_only
+from sqlalchemy.orm import defer, load_only
 
 from analytics.duplicates import haversine_m
 from analytics.urgency import urgency_score
@@ -115,6 +116,29 @@ def _save_photo(uploaded):
 
 def _save_photo_details(uploaded):
     return save_photo(uploaded, current_app.config["UPLOAD_FOLDER"], current_app.config["MAX_CONTENT_LENGTH"])
+
+
+def _photo_blobs(asset):
+    if not asset:
+        return None, None
+    folder = Path(current_app.config["UPLOAD_FOLDER"])
+    original = folder / (asset.source_path or asset.original_path)
+    display = folder / asset.display_path
+    return original.read_bytes(), display.read_bytes()
+
+
+def _photo_blob_response(item, variant):
+    blob = item.photo_display_blob if variant == "display" else item.photo_blob
+    if not blob and variant == "display":
+        blob = item.photo_blob
+    if not blob:
+        return None
+    if variant == "display":
+        mime = "image/png"
+    else:
+        suffix = Path(item.photo_source_path or item.photo_path or "").suffix.lower()
+        mime = {".heic": "image/heic", ".heif": "image/heif"}.get(suffix, item.photo_mime or "application/octet-stream")
+    return Response(blob, mimetype=mime)
 
 
 def _photo_location(photo_path):
@@ -319,8 +343,9 @@ def report():
             photo_asset, photo_error = _save_photo_details(request.files.get("photo"))
             if photo_error:
                 return failure(photo_error)
+            photo_blob, photo_display_blob = _photo_blobs(photo_asset)
             similar = _similar_reports(title, description, category, lat, lng)
-            item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo_asset.original_path if photo_asset else None, photo_display_path=photo_asset.display_path if photo_asset else None, photo_source_path=photo_asset.source_path if photo_asset else None, photo_width=photo_asset.width if photo_asset else None, photo_height=photo_asset.height if photo_asset else None, photo_mime=photo_asset.mime_type if photo_asset else None, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
+            item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo_asset.original_path if photo_asset else None, photo_display_path=photo_asset.display_path if photo_asset else None, photo_source_path=photo_asset.source_path if photo_asset else None, photo_width=photo_asset.width if photo_asset else None, photo_height=photo_asset.height if photo_asset else None, photo_mime=photo_asset.mime_type if photo_asset else None, photo_blob=photo_blob, photo_display_blob=photo_display_blob, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
             db.session.add(item)
             db.session.flush()
             item.tracking_code = f"VC-{datetime.now(UTC).year}-{item.id:05d}"
@@ -366,7 +391,7 @@ def track():
 @main_bp.get("/raporto/<tracking_code>")
 @login_required
 def report_detail(tracking_code):
-    item = Report.query.filter_by(tracking_code=tracking_code.upper()).first_or_404()
+    item = Report.query.options(defer(Report.photo_blob), defer(Report.photo_display_blob)).filter_by(tracking_code=tracking_code.upper()).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
         abort(403)
     comments = [comment for comment in item.comments if comment.is_public]
@@ -383,6 +408,11 @@ def report_photo(tracking_code):
     if not item.photo_path:
         return render_template("errors/404.html"), 404
     variant = request.args.get("variant", "original").lower()
+    if variant not in {"original", "display"}:
+        variant = "original"
+    blob_response = _photo_blob_response(item, variant)
+    if blob_response:
+        return blob_response
     requested_path = (
         item.photo_display_path
         if variant == "display"

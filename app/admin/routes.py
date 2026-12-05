@@ -13,13 +13,14 @@ from flask import (
     make_response,
     redirect,
     render_template,
+    Response,
     request,
     send_from_directory,
     session,
     url_for,
 )
 from sqlalchemy import func
-from sqlalchemy.orm import joinedload, load_only
+from sqlalchemy.orm import defer, joinedload, load_only
 
 from ..auth.decorators import admin_required
 from ..extensions import db
@@ -168,7 +169,7 @@ def map_view():
 @admin_bp.get("/raportimet/<int:report_id>")
 @admin_required
 def report_detail(report_id):
-    report = Report.query.options(joinedload(Report.user)).filter(Report.id == report_id).first_or_404()
+    report = Report.query.options(defer(Report.photo_blob), defer(Report.photo_display_blob), joinedload(Report.user)).filter(Report.id == report_id).first_or_404()
     return render_template("admin/report_detail.html", admin_layout=True, report=report)
 
 
@@ -177,6 +178,18 @@ def report_detail(report_id):
 def report_photo(report_id):
     item = db.get_or_404(Report, report_id)
     variant = request.args.get("variant", "display").lower()
+    if variant not in {"original", "display"}:
+        variant = "display"
+    blob = item.photo_display_blob if variant == "display" else item.photo_blob
+    if not blob and variant == "display":
+        blob = item.photo_blob
+    if blob:
+        if variant == "display":
+            mime = "image/png"
+        else:
+            suffix = Path(item.photo_source_path or item.photo_path or "").suffix.lower()
+            mime = {".heic": "image/heic", ".heif": "image/heif"}.get(suffix, item.photo_mime or "application/octet-stream")
+        return Response(blob, mimetype=mime)
     requested_path = (
         item.photo_display_path
         if variant == "display"

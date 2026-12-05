@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS reports (
   photo_width INT UNSIGNED NULL,
   photo_height INT UNSIGNED NULL,
   photo_mime VARCHAR(80) NULL,
+  photo_blob LONGBLOB NULL,
+  photo_display_blob LONGBLOB NULL,
   status ENUM('pending','in_review','in_progress','resolved','rejected') NOT NULL DEFAULT 'pending',
   urgency_score TINYINT UNSIGNED NOT NULL DEFAULT 25,
   duplicate_of INT UNSIGNED NULL,

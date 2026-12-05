@@ -36,6 +36,8 @@ with app.app_context():
             "photo_width": "INT UNSIGNED NULL AFTER `photo_display_url`",
             "photo_height": "INT UNSIGNED NULL AFTER `photo_width`",
             "photo_mime": "VARCHAR(80) NULL AFTER `photo_height`",
+            "photo_blob": "LONGBLOB NULL AFTER `photo_mime`",
+            "photo_display_blob": "LONGBLOB NULL AFTER `photo_blob`",
         }
         for column, definition in photo_columns.items():
             if not connection.exec_driver_sql(f"SHOW COLUMNS FROM `reports` LIKE '{column}'").fetchone():
