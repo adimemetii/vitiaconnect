@@ -151,6 +151,14 @@ class QualityTests(unittest.TestCase):
         display.close()
         photo.close()
 
+        report.photo_url = "https://old-vitiaconnect.example/raporto/VC-2026-PHOTO/foto"
+        report.photo_display_url = "https://old-vitiaconnect.example/raporto/VC-2026-PHOTO/foto?variant=display"
+        db.session.commit()
+        detail = client.get(f"/admin/raportimet/{report.id}")
+        self.assertEqual(detail.status_code, 200)
+        self.assertNotIn(b"old-vitiaconnect.example", detail.data)
+        self.assertIn(f"/admin/raportimet/{report.id}/foto?variant=display".encode(), detail.data)
+
     def test_report_submission_json_persists_absolute_photo_urls(self):
         client = self.login("citizen", "citizen123")
         report_page = client.get("/raporto")

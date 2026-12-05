@@ -380,7 +380,11 @@ def report_photo(tracking_code):
     if not item.photo_path:
         return render_template("errors/404.html"), 404
     variant = request.args.get("variant", "original").lower()
-    requested_path = item.photo_display_path if variant == "display" else item.photo_path
+    requested_path = (
+        item.photo_display_path
+        if variant == "display"
+        else (item.photo_source_path or item.photo_path)
+    )
     location = _photo_location(requested_path) or _photo_location(item.photo_path)
     if not location:
         return render_template("errors/404.html"), 404

@@ -177,7 +177,11 @@ def report_detail(report_id):
 def report_photo(report_id):
     item = db.get_or_404(Report, report_id)
     variant = request.args.get("variant", "display").lower()
-    requested_path = item.photo_display_path if variant == "display" else item.photo_path
+    requested_path = (
+        item.photo_display_path
+        if variant == "display"
+        else (item.photo_source_path or item.photo_path)
+    )
     location = _photo_location(requested_path) or _photo_location(item.photo_path)
     if not location:
         abort(404)

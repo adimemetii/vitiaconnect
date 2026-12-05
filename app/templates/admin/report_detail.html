@@ -16,8 +16,10 @@
           <p class="detail-description">{{ report.description }}</p>
           <div class="admin-detail-meta"><span>{{ ui.icon('user', 14) }} {{ (report.user.full_name if report.user else '') or (report.user.username if report.user else '—') }}</span><span>{{ ui.icon('map', 14) }} {{ report.village or report.address_text or '—' }}</span><span>{{ ui.icon('check', 14) }} {{ report.upvotes or 0 }} mbështetje</span></div>
           {% if report.photo_path %}
-          {% set original_photo_url = report.photo_url or (request.url_root.rstrip('/') ~ url_for('admin.report_photo', report_id=report.id, variant='original')) %}
-          {% set display_photo_url = report.photo_display_url or (request.url_root.rstrip('/') ~ url_for('admin.report_photo', report_id=report.id, variant='display')) %}
+          {% set original_fallback_url = request.url_root.rstrip('/') ~ url_for('admin.report_photo', report_id=report.id, variant='original') %}
+          {% set display_fallback_url = request.url_root.rstrip('/') ~ url_for('admin.report_photo', report_id=report.id, variant='display') %}
+          {% set original_photo_url = report.photo_url if report.photo_url and report.photo_url.startswith(request.url_root.rstrip('/') ~ '/') else original_fallback_url %}
+          {% set display_photo_url = report.photo_display_url if report.photo_display_url and report.photo_display_url.startswith(request.url_root.rstrip('/') ~ '/') else display_fallback_url %}
           <figure class="admin-report-media" data-report-photo>
             <a href="{{ original_photo_url }}" target="_blank" rel="noopener"><img class="report-photo" src="{{ display_photo_url }}" alt="Foto e raportimit" loading="lazy"{% if report.photo_width and report.photo_height %} width="{{ report.photo_width }}" height="{{ report.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ display_photo_url }}"></a>
             <div class="photo-load-error" data-photo-error hidden>Fotoja nuk u ngarkua. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
