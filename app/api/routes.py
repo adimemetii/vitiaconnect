@@ -1,11 +1,11 @@
 from flask import Blueprint, current_app, jsonify, request, session, url_for
 from flask_login import current_user
-from sqlalchemy.orm import defer, joinedload, load_only
+from sqlalchemy.orm import defer, joinedload, load_only, selectinload
 
 from ..auth.decorators import admin_required, login_required
 from ..extensions import db
 from ..main.routes import _similar_reports
-from ..models import Report, User
+from ..models import Report, ReportPhoto, User
 from ..services.analytics import dashboard_payload
 from ..services.classifier import classify_report
 
@@ -33,7 +33,7 @@ def reports():
         query = query.filter_by(status=request.args["status"])
     if request.args.get("category"):
         query = query.filter_by(category=request.args["category"])
-    return jsonify({"reports": [{"id": item.id, "tracking_code": item.tracking_code, "category": item.category, "latitude": item.latitude, "longitude": item.longitude, "status": item.status, "status_label": item.status_label, "urgency_score": item.urgency_score} for item in query.limit(500).all()]})
+    return jsonify({"reports": [{"id": item.id, "tracking_code": item.tracking_code, "category": item.category, "latitude": item.latitude, "longitude": item.longitude, "status": item.status, "status_label": item.status_label, "urgency_score": item.urgency_score, "images": []} for item in query.limit(500).all()]})
 
 
 @api_bp.get("/admin/reports")
@@ -50,6 +50,8 @@ def admin_reports():
         Report.latitude, Report.longitude, Report.address_text, Report.village,
         Report.status, Report.urgency_score, Report.created_at, Report.updated_at,
         Report.photo_path, Report.photo_width, Report.photo_height,
+    ), selectinload(Report.photos).load_only(
+        ReportPhoto.id, ReportPhoto.photo_path, ReportPhoto.photo_display_path,
     )).order_by(Report.created_at.desc())
     if request.args.get("status"):
         query = query.filter_by(status=request.args["status"])
@@ -61,7 +63,18 @@ def admin_reports():
         images = []
         photo_url = None
         photo_display_url = None
-        if item.photo_path:
+        photo_items = item.photos
+        if photo_items:
+            for photo in photo_items:
+                try:
+                    image_url = url_for("admin.report_photo", report_id=item.id, photo_id=photo.id, variant="display")
+                    images.append(image_url)
+                    if photo_url is None:
+                        photo_url = url_for("admin.report_photo", report_id=item.id, photo_id=photo.id, variant="original")
+                        photo_display_url = image_url
+                except Exception:
+                    current_app.logger.exception("admin_report_photo_url_failed report_id=%s photo_id=%s", item.id, photo.id)
+        elif item.photo_path:
             try:
                 photo_url = url_for("admin.report_photo", report_id=item.id, variant="original")
                 photo_display_url = url_for("admin.report_photo", report_id=item.id, variant="display")
@@ -101,6 +114,9 @@ def admin_report_detail(report_id):
             defer(Report.photo_blob),
             defer(Report.photo_display_blob),
             joinedload(Report.user).load_only(User.id, User.username, User.email, User.full_name),
+            selectinload(Report.photos).load_only(
+                ReportPhoto.id, ReportPhoto.photo_path, ReportPhoto.photo_display_path,
+            ),
         ).filter_by(id=report_id).first()
         if item is None:
             return jsonify({"error": "Raportimi nuk u gjet.", "images": []}), 404
@@ -109,7 +125,18 @@ def admin_report_detail(report_id):
         images = []
         photo_url = None
         photo_display_url = None
-        if item.photo_path:
+        photo_items = item.photos
+        if photo_items:
+            for photo in photo_items:
+                try:
+                    image_url = url_for("admin.report_photo", report_id=item.id, photo_id=photo.id, variant="display")
+                    images.append(image_url)
+                    if photo_url is None:
+                        photo_url = url_for("admin.report_photo", report_id=item.id, photo_id=photo.id, variant="original")
+                        photo_display_url = image_url
+                except Exception:
+                    current_app.logger.exception("admin_report_photo_url_failed report_id=%s photo_id=%s", item.id, photo.id)
+        elif item.photo_path:
             try:
                 photo_url = url_for("admin.report_photo", report_id=item.id, variant="original")
                 photo_display_url = url_for("admin.report_photo", report_id=item.id, variant="display")
@@ -133,11 +160,29 @@ def admin_report_detail(report_id):
 @login_required
 def my_reports():
     payload = []
-    for item in Report.query.options(defer(Report.photo_blob), defer(Report.photo_display_blob)).filter_by(user_id=current_user.id).order_by(Report.created_at.desc()).all():
+    for item in Report.query.options(
+        defer(Report.photo_blob),
+        defer(Report.photo_display_blob),
+        selectinload(Report.photos).load_only(
+            ReportPhoto.id, ReportPhoto.photo_path, ReportPhoto.photo_display_path,
+        ),
+    ).filter_by(user_id=current_user.id).order_by(Report.created_at.desc()).all():
         report = item.to_dict()
         # Always point the citizen map/history back to the protected route.
         # Stored absolute URLs may refer to an old host after a deployment.
-        if item.photo_path:
+        if item.photos:
+            images = []
+            original_urls = []
+            for photo in item.photos:
+                try:
+                    images.append(url_for("main.report_photo", tracking_code=item.tracking_code, photo_id=photo.id, variant="display"))
+                    original_urls.append(url_for("main.report_photo", tracking_code=item.tracking_code, photo_id=photo.id, variant="original"))
+                except Exception:
+                    current_app.logger.exception("citizen_report_photo_url_failed report_id=%s photo_id=%s", item.id, photo.id)
+            report["images"] = images
+            report["photo_url"] = original_urls[0] if original_urls else None
+            report["photo_display_url"] = images[0] if images else None
+        elif item.photo_path:
             report["photo_url"] = url_for("main.report_photo", tracking_code=item.tracking_code, variant="original")
             report["photo_display_url"] = url_for("main.report_photo", tracking_code=item.tracking_code, variant="display")
             report["images"] = [report["photo_display_url"]]

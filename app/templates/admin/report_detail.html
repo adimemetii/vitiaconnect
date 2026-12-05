@@ -15,7 +15,21 @@
           <div class="admin-detail-title"><div><span class="eyebrow">{{ report.category or 'Tjetër' }}</span><h2>{{ report.title or 'Raportim pa titull' }}</h2></div><span class="urgency-chip urgency-{{ 'urgent' if (report.urgency_score or 0) >= 75 else ('high' if (report.urgency_score or 0) >= 45 else 'normal') }}">{{ report.priority_label }} · {{ report.urgency_score or 0 }}</span></div>
           <p class="detail-description">{{ report.description }}</p>
           <div class="admin-detail-meta"><span>{{ ui.icon('user', 14) }} {{ (report.user.full_name if report.user else '') or (report.user.username if report.user else '—') }}</span><span>{{ ui.icon('map', 14) }} {{ report.village or report.address_text or '—' }}</span><span>{{ ui.icon('check', 14) }} {{ report.upvotes or 0 }} mbështetje</span></div>
-          {% if report.photo_path %}
+          {% if report.photos %}
+          <div class="admin-photo-gallery">
+            {% for photo in report.photos %}
+            {% set original_photo_url = url_for('admin.report_photo', report_id=report.id, photo_id=photo.id, variant='original') %}
+            {% set display_photo_url = url_for('admin.report_photo', report_id=report.id, photo_id=photo.id, variant='display') %}
+            <figure class="admin-report-media is-loading" data-report-photo>
+              <button class="admin-photo-zoom" type="button" data-photo-lightbox-trigger data-photo-zoom-src="{{ display_photo_url }}" aria-label="Zmadho foton {{ loop.index }} të raportimit">
+                <img class="report-photo" src="{{ display_photo_url }}" alt="Foto {{ loop.index }} e raportimit" loading="lazy"{% if photo.photo_width and photo.photo_height %} width="{{ photo.photo_width }}" height="{{ photo.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ display_photo_url }}">
+              </button>
+              <div class="photo-load-error" data-photo-error role="status" hidden>Fotoja nuk është e disponueshme. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
+              <figcaption>Foto {{ loop.index }} · kliko për ta zmadhuar</figcaption>
+            </figure>
+            {% endfor %}
+          </div>
+          {% elif report.photo_path %}
           {% set original_photo_url = url_for('admin.report_photo', report_id=report.id, variant='original') %}
           {% set display_photo_url = url_for('admin.report_photo', report_id=report.id, variant='display') %}
           <figure class="admin-report-media is-loading" data-report-photo>
@@ -42,6 +56,7 @@
       </div>
       <aside>
         <div class="admin-widget action-card"><span class="eyebrow">Veprim</span><h2>Përditëso statusin</h2><form method="post" action="{{ url_for('admin.update_status', report_id=report.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Statusi<select name="status">{% for key,label in status_labels.items() %}<option value="{{ key }}" {% if report.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label>Shënim për historikun<textarea name="note" rows="4" placeholder="Çfarë ndryshoi?"></textarea></label><button class="button button-primary full-width" type="submit">Ruaj ndryshimin {{ ui.icon('check', 15) }}</button></form></div>
+        <div class="admin-widget action-card"><span class="eyebrow">Përgjegjësia</span><h2>Cakto departamentin</h2><form method="post" action="{{ url_for('admin.assign_department', report_id=report.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Departamenti<input type="text" name="department" value="{{ report.department or '' }}" maxlength="120" placeholder="p.sh. Infrastruktura"></label><button class="button button-soft full-width" type="submit">Ruaj caktimin</button></form></div>
         <div class="admin-widget action-card"><span class="eyebrow">Shënim i brendshëm</span><h2>Regjistro veprim</h2><form method="post" action="{{ url_for('admin.add_note', report_id=report.id) }}"><textarea name="text" rows="4" placeholder="Shënim për ekipin ose qytetarin…" required></textarea><label class="check-row"><input type="checkbox" name="is_public" value="1" checked><span>Shfaqe publikisht</span></label><button class="button button-soft full-width" type="submit">Shto shënimin</button></form></div>
       </aside>
     </div>

@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const progress = document.querySelector('[data-progress-line]');
   const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
   const maxUploadBytes = 10 * 1024 * 1024;
+  const maxPhotos = 5;
 
   const validateStep = active => {
     const invalid = [...active.querySelectorAll('input,textarea,select')].find(input => !input.checkValidity());
@@ -53,24 +54,62 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const file = document.querySelector('#photo');
   const zone = document.querySelector('#upload-zone');
-  if (file) file.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
+  if (file) {
+    file.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
+    file.multiple = true;
+  }
   const uploadHint = zone?.querySelector('small');
-  if (uploadHint) uploadHint.textContent = 'JPG, PNG, WEBP, HEIC ose HEIF · maksimumi 10 MB';
-  let previewUrl;
+  if (uploadHint) uploadHint.textContent = 'JPG, PNG, WEBP, HEIC ose HEIF · deri në 5 fotografi, 10 MB gjithsej';
+  let previewUrls = [];
+  const resetPhotoPreview = () => {
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    previewUrls = [];
+    document.querySelector('#photo-previews')?.replaceChildren();
+    zone?.classList.remove('has-photos');
+    const icon = zone?.querySelector('.upload-icon');
+    if (icon) icon.style.display = '';
+    const label = zone?.querySelector('strong');
+    if (label) label.textContent = 'Tërhiqe foton këtu ose zgjidhe nga pajisja';
+  };
   file?.addEventListener('change', () => {
-    const selected = file.files[0];
-    if (!selected) return;
-    if (selected.size > maxUploadBytes) { alert('Fotoja duhet të jetë më e vogël se 10 MB.'); file.value = ''; return; }
-    const image = document.querySelector('#photo-preview');
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(selected);
-    image.src = previewUrl;
-    image.style.display = 'block';
-    zone.querySelector('.upload-icon').style.display = 'none';
-    zone.querySelector('strong').textContent = selected.name;
+    const selected = [...file.files];
+    const selectedBytes = selected.reduce((total, item) => total + item.size, 0);
+    if (selected.length > maxPhotos) {
+      alert(`Mund të bashkëngjitësh deri në ${maxPhotos} fotografi.`);
+      file.value = '';
+      resetPhotoPreview();
+      return;
+    }
+    if (selectedBytes > maxUploadBytes) {
+      alert('Fotografitë duhet të jenë gjithsej më të vogla se 10 MB.');
+      file.value = '';
+      resetPhotoPreview();
+      return;
+    }
+    resetPhotoPreview();
+    const previewList = document.querySelector('#photo-previews');
+    selected.forEach(imageFile => {
+      const preview = document.createElement('img');
+      preview.src = URL.createObjectURL(imageFile);
+      preview.alt = `Parapamje: ${imageFile.name}`;
+      previewUrls.push(preview.src);
+      previewList.append(preview);
+    });
+    zone.classList.toggle('has-photos', selected.length > 0);
+    zone.querySelector('.upload-icon').style.display = selected.length ? 'none' : '';
+    zone.querySelector('strong').textContent = selected.length
+      ? `${selected.length} fotografi u zgjodhën`
+      : 'Tërhiqe foton këtu ose zgjidhe nga pajisja';
   });
   ['dragenter', 'dragover'].forEach(name => zone?.addEventListener(name, event => { event.preventDefault(); zone.classList.add('dragover'); }));
-  ['dragleave', 'drop'].forEach(name => zone?.addEventListener(name, event => { event.preventDefault(); zone.classList.remove('dragover'); }));
+  zone?.addEventListener('dragleave', event => { event.preventDefault(); zone.classList.remove('dragover'); });
+  zone?.addEventListener('drop', event => {
+    event.preventDefault();
+    zone.classList.remove('dragover');
+    if (!file || !event.dataTransfer?.files.length) return;
+    file.files = event.dataTransfer.files;
+    file.dispatchEvent(new Event('change'));
+  });
 
   function initMap() {
     map = VCMap.configure(L.map('report-map').setView(VCMap.center, 13));

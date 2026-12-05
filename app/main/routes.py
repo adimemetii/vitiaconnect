@@ -26,7 +26,7 @@ from flask import (
 from flask_login import current_user
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import defer, load_only
+from sqlalchemy.orm import defer, load_only, selectinload
 
 from analytics.duplicates import haversine_m
 from analytics.urgency import urgency_score
@@ -38,6 +38,8 @@ from ..models import (
     CATEGORIES,
     Message,
     Report,
+    ReportPhoto,
+    ReportPhoto,
     ReportStatusHistory,
     SETTLEMENTS,
     Upvote,
@@ -49,6 +51,7 @@ from ..services.photos import delete_photo, find_photo, save_photo
 
 main_bp = Blueprint("main", __name__)
 _boundary_geometry = None
+MAX_REPORT_PHOTOS = 5
 
 
 def csrf_valid():
@@ -338,21 +341,54 @@ def report():
         lat, lng, coordinate_error = _coords()
         if coordinate_error:
             return failure(coordinate_error)
-        photo_asset = None
+        photo_assets = []
         try:
             analysis = classify_report(title, description)
             category = request.form.get("category", "").strip()
             if category not in CATEGORIES:
                 category = analysis["category"]
-            photo_asset, photo_error = _save_photo_details(request.files.get("photo"))
-            if photo_error:
-                return failure(photo_error)
-            photo_blob, photo_display_blob = _photo_blobs(photo_asset)
+            uploaded_photos = [photo for photo in request.files.getlist("photos") if photo and photo.filename]
+            if not uploaded_photos:
+                legacy_photo = request.files.get("photo")
+                uploaded_photos = [legacy_photo] if legacy_photo and legacy_photo.filename else []
+            if len(uploaded_photos) > MAX_REPORT_PHOTOS:
+                return failure(f"Mund të bashkëngjitësh deri në {MAX_REPORT_PHOTOS} fotografi.")
+            max_upload_bytes = current_app.config.get("MAX_UPLOAD_MB", 10) * 1024 * 1024
+            total_upload_bytes = 0
+            for uploaded_photo in uploaded_photos:
+                uploaded_photo.stream.seek(0, 2)
+                total_upload_bytes += uploaded_photo.stream.tell()
+                uploaded_photo.stream.seek(0)
+            if total_upload_bytes > max_upload_bytes:
+                return failure(f"Fotografitë duhet të jenë gjithsej më të vogla se {max_upload_bytes // (1024 * 1024)} MB.")
+            for uploaded_photo in uploaded_photos:
+                asset, photo_error = _save_photo_details(uploaded_photo)
+                if photo_error:
+                    for saved_asset in photo_assets:
+                        delete_photo(saved_asset, current_app.config["UPLOAD_FOLDER"])
+                    return failure(photo_error)
+                if asset:
+                    photo_assets.append(asset)
+            photo_asset = photo_assets[0] if photo_assets else None
+            photo_blobs = [_photo_blobs(asset) for asset in photo_assets]
+            photo_blob, photo_display_blob = photo_blobs[0] if photo_blobs else (None, None)
             similar = _similar_reports(title, description, category, lat, lng)
             item = Report(user_id=current_user.id, tracking_code=f"VC-{datetime.now(UTC).year}-{uuid.uuid4().hex[:8].upper()}", title=title, description=description, category=category, category_confidence=analysis["confidence"], latitude=lat, longitude=lng, address_text=address, village=village, photo_path=photo_asset.original_path if photo_asset else None, photo_display_path=photo_asset.display_path if photo_asset else None, photo_source_path=photo_asset.source_path if photo_asset else None, photo_width=photo_asset.width if photo_asset else None, photo_height=photo_asset.height if photo_asset else None, photo_mime=photo_asset.mime_type if photo_asset else None, photo_blob=photo_blob, photo_display_blob=photo_display_blob, status="pending", urgency_score=urgency_score(category, f"{title} {description}"), duplicate_of=similar[0].id if similar else None)
             db.session.add(item)
             db.session.flush()
             item.tracking_code = f"VC-{datetime.now(UTC).year}-{item.id:05d}"
+            for asset, (original_blob, display_blob) in zip(photo_assets, photo_blobs):
+                db.session.add(ReportPhoto(
+                    report_id=item.id,
+                    photo_path=asset.original_path,
+                    photo_display_path=asset.display_path,
+                    photo_source_path=asset.source_path,
+                    photo_width=asset.width,
+                    photo_height=asset.height,
+                    photo_mime=asset.mime_type,
+                    photo_blob=original_blob,
+                    photo_display_blob=display_blob,
+                ))
             if photo_asset:
                 item.photo_url = _photo_url("main.report_photo", tracking_code=item.tracking_code, variant="original")
                 item.photo_display_url = _photo_url("main.report_photo", tracking_code=item.tracking_code, variant="display")
@@ -360,8 +396,9 @@ def report():
             db.session.commit()
         except Exception:
             db.session.rollback()
-            delete_photo(photo_asset, current_app.config["UPLOAD_FOLDER"])
-            current_app.logger.exception("report_submission_failed user_id=%s has_photo=%s", current_user.id, bool(photo_asset))
+            for saved_asset in photo_assets:
+                delete_photo(saved_asset, current_app.config["UPLOAD_FOLDER"])
+            current_app.logger.exception("report_submission_failed user_id=%s photo_count=%s", current_user.id, len(photo_assets))
             return failure("Raportimi nuk u ruajt. Provo përsëri pas pak.", 503)
         invalidate_dashboard_cache()
         if wants_json:
@@ -395,7 +432,17 @@ def track():
 @main_bp.get("/raporto/<tracking_code>")
 @login_required
 def report_detail(tracking_code):
-    item = Report.query.options(defer(Report.photo_blob), defer(Report.photo_display_blob)).filter_by(tracking_code=tracking_code.upper()).first_or_404()
+    item = Report.query.options(
+        defer(Report.photo_blob),
+        defer(Report.photo_display_blob),
+        selectinload(Report.photos).load_only(
+            ReportPhoto.id,
+            ReportPhoto.photo_path,
+            ReportPhoto.photo_display_path,
+            ReportPhoto.photo_width,
+            ReportPhoto.photo_height,
+        ),
+    ).filter_by(tracking_code=tracking_code.upper()).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
         abort(403)
     comments = [comment for comment in item.comments if comment.is_public]
@@ -404,25 +451,30 @@ def report_detail(tracking_code):
 
 
 @main_bp.get("/raporto/<tracking_code>/foto")
+@main_bp.get("/raporto/<tracking_code>/foto/<int:photo_id>")
 @login_required
-def report_photo(tracking_code):
-    item = Report.query.filter_by(tracking_code=tracking_code.upper()).first_or_404()
+def report_photo(tracking_code, photo_id=None):
+    query = Report.query
+    if photo_id is not None:
+        query = query.options(load_only(Report.id, Report.user_id, Report.tracking_code))
+    item = query.filter_by(tracking_code=tracking_code.upper()).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
         abort(403)
-    if not item.photo_path:
+    photo = ReportPhoto.query.filter_by(id=photo_id, report_id=item.id).first_or_404() if photo_id is not None else item
+    if not photo.photo_path:
         return render_template("errors/404.html"), 404
     variant = request.args.get("variant", "original").lower()
     if variant not in {"original", "display"}:
         variant = "original"
-    blob_response = _photo_blob_response(item, variant)
+    blob_response = _photo_blob_response(photo, variant)
     if blob_response:
         return blob_response
     requested_path = (
-        item.photo_display_path
+        photo.photo_display_path
         if variant == "display"
-        else (item.photo_source_path or item.photo_path)
+        else (photo.photo_source_path or photo.photo_path)
     )
-    location = _photo_location(requested_path) or _photo_location(item.photo_path)
+    location = _photo_location(requested_path) or _photo_location(photo.photo_path)
     if not location:
         return render_template("errors/404.html"), 404
     directory, filename = location
@@ -431,7 +483,7 @@ def report_photo(tracking_code):
         source_mime = {
             ".heic": "image/heic",
             ".heif": "image/heif",
-        }.get(Path(filename).suffix.lower(), item.photo_mime)
+        }.get(Path(filename).suffix.lower(), photo.photo_mime)
         if source_mime:
             response.mimetype = source_mime
     return response

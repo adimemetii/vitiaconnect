@@ -20,7 +20,7 @@ from flask import (
     url_for,
 )
 from sqlalchemy import func
-from sqlalchemy.orm import defer, joinedload, load_only
+from sqlalchemy.orm import defer, joinedload, load_only, selectinload
 
 from ..auth.decorators import admin_required
 from ..extensions import db
@@ -31,7 +31,9 @@ from ..models import (
     Comment,
     Message,
     Report,
+    ReportPhoto,
     ReportStatusHistory,
+    SETTLEMENTS,
     User,
 )
 from ..services.analytics import dashboard_payload, invalidate_dashboard_cache
@@ -114,6 +116,7 @@ def root():
 def dashboard():
     status = request.args.get("status", "")
     category = request.args.get("category", "")
+    village = request.args.get("village", "")
     username = request.args.get("user", "")
     search = request.args.get("q", "").strip()
     date_from = request.args.get("date_from", "")
@@ -131,6 +134,8 @@ def dashboard():
         query = query.filter_by(status=status)
     if category:
         query = query.filter_by(category=category)
+    if village:
+        query = query.filter_by(village=village)
     if username:
         query = query.join(User).filter(User.username == username)
     if search:
@@ -150,7 +155,7 @@ def dashboard():
     total = query.order_by(None).with_entities(func.count(Report.id)).scalar() or 0
     pagination = query.paginate(page=page_number, per_page=20, error_out=False, count=False)
     pagination.total = total
-    return render_template("admin/dashboard.html", admin_layout=True, data=dashboard_payload(), reports=pagination.items, pagination=pagination, selected_status=status, selected_category=category, selected_user=username, search=search, date_from=date_from, date_to=date_to, users=users, selected_sort=sort, selected_direction=direction)
+    return render_template("admin/dashboard.html", admin_layout=True, data=dashboard_payload(), reports=pagination.items, pagination=pagination, selected_status=status, selected_category=category, selected_village=village, settlements=SETTLEMENTS, selected_user=username, search=search, date_from=date_from, date_to=date_to, users=users, selected_sort=sort, selected_direction=direction)
 
 
 @admin_bp.get("/raportimet")
@@ -169,33 +174,49 @@ def map_view():
 @admin_bp.get("/raportimet/<int:report_id>")
 @admin_required
 def report_detail(report_id):
-    report = Report.query.options(defer(Report.photo_blob), defer(Report.photo_display_blob), joinedload(Report.user)).filter(Report.id == report_id).first_or_404()
+    report = Report.query.options(
+        defer(Report.photo_blob),
+        defer(Report.photo_display_blob),
+        joinedload(Report.user),
+        selectinload(Report.photos).load_only(
+            ReportPhoto.id,
+            ReportPhoto.photo_path,
+            ReportPhoto.photo_display_path,
+            ReportPhoto.photo_width,
+            ReportPhoto.photo_height,
+        ),
+    ).filter(Report.id == report_id).first_or_404()
     return render_template("admin/report_detail.html", admin_layout=True, report=report)
 
 
 @admin_bp.get("/raportimet/<int:report_id>/foto")
+@admin_bp.get("/raportimet/<int:report_id>/foto/<int:photo_id>")
 @admin_required
-def report_photo(report_id):
-    item = db.get_or_404(Report, report_id)
+def report_photo(report_id, photo_id=None):
+    if photo_id is None:
+        item = db.get_or_404(Report, report_id)
+    else:
+        item = Report.query.options(load_only(Report.id)).filter_by(id=report_id).first_or_404()
+    photo = ReportPhoto.query.filter_by(id=photo_id, report_id=item.id).first_or_404() if photo_id is not None else item
     variant = request.args.get("variant", "display").lower()
     if variant not in {"original", "display"}:
         variant = "display"
-    blob = item.photo_display_blob if variant == "display" else item.photo_blob
+    blob = photo.photo_display_blob if variant == "display" else photo.photo_blob
     if not blob and variant == "display":
-        blob = item.photo_blob
+        blob = photo.photo_blob
     if blob:
         if variant == "display":
             mime = "image/png"
         else:
-            suffix = Path(item.photo_source_path or item.photo_path or "").suffix.lower()
-            mime = {".heic": "image/heic", ".heif": "image/heif"}.get(suffix, item.photo_mime or "application/octet-stream")
+            suffix = Path(photo.photo_source_path or photo.photo_path or "").suffix.lower()
+            mime = {".heic": "image/heic", ".heif": "image/heif"}.get(suffix, photo.photo_mime or "application/octet-stream")
         return Response(blob, mimetype=mime)
     requested_path = (
-        item.photo_display_path
+        photo.photo_display_path
         if variant == "display"
-        else (item.photo_source_path or item.photo_path)
+        else (photo.photo_source_path or photo.photo_path)
     )
-    location = _photo_location(requested_path) or _photo_location(item.photo_path)
+    location = _photo_location(requested_path) or _photo_location(photo.photo_path)
     if not location:
         abort(404)
     directory, filename = location
@@ -204,7 +225,7 @@ def report_photo(report_id):
         source_mime = {
             ".heic": "image/heic",
             ".heif": "image/heif",
-        }.get(Path(filename).suffix.lower(), item.photo_mime)
+        }.get(Path(filename).suffix.lower(), photo.photo_mime)
         if source_mime:
             response.mimetype = source_mime
     return response
@@ -239,6 +260,24 @@ def update_status(report_id):
     if request.is_json or request.headers.get("Accept", "").startswith("application/json"):
         return jsonify({"ok": True, "report": item.to_dict(include_private=True)})
     flash(f"Statusi u ndryshua në “{STATUS_LABELS[new_status]}”.", "success")
+    return redirect(_admin_back_url(url_for("admin.report_detail", report_id=item.id)))
+
+
+@admin_bp.post("/raportimet/<int:report_id>/department")
+@admin_required
+def assign_department(report_id):
+    if not _csrf_ok():
+        flash("Sesioni skadoi. Rifresko faqen dhe provo përsëri.", "error")
+        return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
+    department = " ".join(request.form.get("department", "").split())
+    if len(department) > 120:
+        flash("Emri i departamentit nuk mund të jetë më i gjatë se 120 karaktere.", "error")
+        return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
+    item = db.get_or_404(Report, report_id)
+    item.department = department or None
+    _log("department_assigned", f"{item.tracking_code}: {department or 'Pa caktim'}")
+    db.session.commit()
+    flash("Departamenti u përditësua.", "success")
     return redirect(_admin_back_url(url_for("admin.report_detail", report_id=item.id)))
 
 

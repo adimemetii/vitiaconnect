@@ -10,12 +10,23 @@
         <div class="detail-card-head"><div><span class="eyebrow">{{ report.category }}</span><h2>{{ report.title }}</h2></div><span class="urgency-chip urgency-{{ 'urgent' if report.urgency_score >= 75 else ('high' if report.urgency_score >= 45 else 'normal') }}">{{ report.priority_label }}</span></div>
         <p class="detail-description">{{ report.description }}</p>
         <div class="report-meta"><span>{{ ui.icon('map', 15) }} {{ report.village or report.address_text }}</span><span>{{ ui.icon('clock', 15) }} {{ report.created_at|date_sq }}</span><span>{{ ui.icon('check', 15) }} {{ report.upvotes }} mbështetje</span></div>
-        {% if report.photo_path %}
+        {% if report.photos %}
+        <div class="report-gallery">
+          {% for photo in report.photos %}
+          {% set original_photo_url = url_for('main.report_photo', tracking_code=report.tracking_code, photo_id=photo.id, variant='original') %}
+          {% set display_photo_url = url_for('main.report_photo', tracking_code=report.tracking_code, photo_id=photo.id, variant='display') %}
+          <figure class="report-media" data-report-photo>
+            <a href="{{ original_photo_url }}" target="_blank" rel="noopener"><img class="report-photo" src="{{ display_photo_url }}" alt="Foto {{ loop.index }} e raportimit" loading="lazy"{% if photo.photo_width and photo.photo_height %} width="{{ photo.photo_width }}" height="{{ photo.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ display_photo_url }}"></a>
+            <div class="photo-load-error" data-photo-error role="status" hidden>Fotoja nuk është e disponueshme. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
+          </figure>
+          {% endfor %}
+        </div>
+        {% elif report.photo_path %}
         {% set original_photo_url = url_for('main.report_photo', tracking_code=report.tracking_code, variant='original') %}
         {% set display_photo_url = url_for('main.report_photo', tracking_code=report.tracking_code, variant='display') %}
         <figure class="report-media" data-report-photo>
           <a href="{{ original_photo_url }}" target="_blank" rel="noopener"><img class="report-photo" src="{{ display_photo_url }}" alt="Foto e raportimit" loading="lazy"{% if report.photo_width and report.photo_height %} width="{{ report.photo_width }}" height="{{ report.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ display_photo_url }}"></a>
-          <div class="photo-load-error" data-photo-error hidden>Fotoja nuk u ngarkua. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
+          <div class="photo-load-error" data-photo-error role="status" hidden>Fotoja nuk është e disponueshme. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
           <figcaption>Fotoja e bashkëngjitur me raportimin · kliko për ta hapur në madhësi të plotë</figcaption>
         </figure>
         {% else %}

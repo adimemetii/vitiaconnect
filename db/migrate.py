@@ -28,6 +28,9 @@ with app.app_context():
         full_name = connection.exec_driver_sql("SHOW COLUMNS FROM `users` LIKE 'full_name'").fetchone()
         if not full_name:
             connection.exec_driver_sql("ALTER TABLE `users` ADD COLUMN `full_name` VARCHAR(160) NOT NULL DEFAULT '' AFTER `email`")
+        department = connection.exec_driver_sql("SHOW COLUMNS FROM `reports` LIKE 'department'").fetchone()
+        if not department:
+            connection.exec_driver_sql("ALTER TABLE `reports` ADD COLUMN `department` VARCHAR(120) NULL AFTER `village`")
         photo_columns = {
             "photo_display_path": "VARCHAR(255) NULL AFTER `photo_path`",
             "photo_source_path": "VARCHAR(255) NULL AFTER `photo_display_path`",

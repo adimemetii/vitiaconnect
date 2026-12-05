@@ -67,7 +67,7 @@ Apliko skemën idempotente:
 python db/migrate.py
 ```
 
-Skripti përdor `CREATE TABLE IF NOT EXISTS`, FK dhe indekse dhe nuk përmban `CREATE DATABASE`, `DROP DATABASE` ose `DROP TABLE`. Tabelat kryesore janë `users`, `user_sessions`, `reports`, `report_status_history`, `messages`, `comments`, `activity_log` dhe `report_upvotes`. `users` përmban edhe `full_name`; `messages` ruan sender/recipient, raportin, leximin dhe kohën.
+Skripti përdor `CREATE TABLE IF NOT EXISTS`, FK dhe indekse dhe nuk përmban `CREATE DATABASE`, `DROP DATABASE` ose `DROP TABLE`. Tabelat kryesore janë `users`, `user_sessions`, `reports`, `report_photos`, `report_status_history`, `messages`, `comments`, `activity_log` dhe `report_upvotes`. `reports.department` ruan caktimin e departamentit; `report_photos` ruan fotografi të shumta për një raportim; `users` përmban edhe `full_name`; `messages` ruan sender/recipient, raportin, leximin dhe kohën.
 
 ## Admini fillestar
 

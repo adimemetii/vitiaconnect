@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS reports (
   longitude DECIMAL(10,7) NULL,
   address_text VARCHAR(220) NULL,
   village VARCHAR(120) NULL,
+  department VARCHAR(120) NULL,
   photo_path VARCHAR(255) NULL,
   photo_display_path VARCHAR(255) NULL,
   photo_source_path VARCHAR(255) NULL,
@@ -54,6 +55,23 @@ CREATE TABLE IF NOT EXISTS reports (
   PRIMARY KEY (id), UNIQUE KEY uq_reports_tracking (tracking_code), KEY ix_reports_user (user_id), KEY ix_reports_status (status), KEY ix_reports_category (category), KEY ix_reports_created (created_at), KEY ix_reports_geo (latitude, longitude),
   CONSTRAINT fk_reports_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_reports_duplicate FOREIGN KEY (duplicate_of) REFERENCES reports(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS report_photos (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  report_id INT UNSIGNED NOT NULL,
+  photo_path VARCHAR(255) NOT NULL,
+  photo_display_path VARCHAR(255) NULL,
+  photo_source_path VARCHAR(255) NULL,
+  photo_width INT UNSIGNED NULL,
+  photo_height INT UNSIGNED NULL,
+  photo_mime VARCHAR(80) NULL,
+  photo_blob LONGBLOB NULL,
+  photo_display_blob LONGBLOB NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_report_photos_report (report_id),
+  CONSTRAINT fk_report_photos_report FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS report_status_history (

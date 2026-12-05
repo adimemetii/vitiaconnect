@@ -72,6 +72,7 @@ class Report(db.Model):
     longitude = db.Column(db.Float)
     address_text = db.Column(db.String(220))
     village = db.Column(db.String(120))
+    department = db.Column(db.String(120))
     photo_path = db.Column(db.String(255))
     photo_display_path = db.Column(db.String(255))
     photo_source_path = db.Column(db.String(255))
@@ -96,6 +97,7 @@ class Report(db.Model):
     history = db.relationship("ReportStatusHistory", back_populates="report", cascade="all, delete-orphan", order_by="ReportStatusHistory.changed_at.asc()")
     comments = db.relationship("Comment", back_populates="report", cascade="all, delete-orphan", order_by="Comment.created_at.asc()")
     messages = db.relationship("Message", back_populates="report", cascade="all, delete-orphan", order_by="Message.created_at.asc()")
+    photos = db.relationship("ReportPhoto", back_populates="report", cascade="all, delete-orphan", order_by="ReportPhoto.id")
 
     @property
     def status_label(self):
@@ -114,10 +116,32 @@ class Report(db.Model):
         return self.photo_display_url or (f"/raporto/{self.tracking_code}/foto?variant=display" if self.photo_path else None)
 
     def to_dict(self, include_private=False):
-        result = {"id": self.id, "tracking_code": self.tracking_code, "title": self.title, "description": self.description, "category": self.category, "latitude": self.latitude, "longitude": self.longitude, "address_text": self.address_text, "village": self.village, "photo_url": self.public_photo_url, "photo_display_url": self.public_photo_display_url, "photo_width": self.photo_width, "photo_height": self.photo_height, "status": self.status, "status_label": self.status_label, "urgency_score": self.urgency_score, "priority_label": self.priority_label, "upvotes": self.upvotes, "created_at": self.created_at.isoformat() if self.created_at else None, "updated_at": self.updated_at.isoformat() if self.updated_at else None}
+        if self.photos:
+            images = [f"/raporto/{self.tracking_code}/foto/{photo.id}?variant=display" for photo in self.photos]
+        elif self.photo_path:
+            images = [f"/raporto/{self.tracking_code}/foto?variant=display"]
+        else:
+            images = []
+        result = {"id": self.id, "tracking_code": self.tracking_code, "title": self.title, "description": self.description, "category": self.category, "latitude": self.latitude, "longitude": self.longitude, "address_text": self.address_text, "village": self.village, "department": self.department, "photo_url": self.public_photo_url, "photo_display_url": self.public_photo_display_url, "images": images, "photo_width": self.photo_width, "photo_height": self.photo_height, "status": self.status, "status_label": self.status_label, "urgency_score": self.urgency_score, "priority_label": self.priority_label, "upvotes": self.upvotes, "created_at": self.created_at.isoformat() if self.created_at else None, "updated_at": self.updated_at.isoformat() if self.updated_at else None}
         if include_private:
             result["user"] = {"id": self.user.id, "username": self.user.username, "email": self.user.email} if self.user else None
         return result
+
+
+class ReportPhoto(db.Model):
+    __tablename__ = "report_photos"
+    id = db.Column(db.Integer, primary_key=True)
+    report_id = db.Column(db.Integer, db.ForeignKey("reports.id", ondelete="CASCADE"), nullable=False, index=True)
+    photo_path = db.Column(db.String(255), nullable=False)
+    photo_display_path = db.Column(db.String(255))
+    photo_source_path = db.Column(db.String(255))
+    photo_width = db.Column(db.Integer)
+    photo_height = db.Column(db.Integer)
+    photo_mime = db.Column(db.String(80))
+    photo_blob = db.Column(db.LargeBinary().with_variant(LONGBLOB(), "mysql"))
+    photo_display_blob = db.Column(db.LargeBinary().with_variant(LONGBLOB(), "mysql"))
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+    report = db.relationship("Report", back_populates="photos")
 
 
 class ReportStatusHistory(db.Model):

@@ -67,9 +67,12 @@ def main():
 
         citizen_client = app.test_client()
         _authenticate(citizen_client, citizen_id, citizen_token)
-        sample = BytesIO()
-        Image.new("RGB", (16, 12), color=(18, 112, 176)).save(sample, format="JPEG")
-        sample.seek(0)
+        sample_photos = []
+        for index, color in enumerate(((18, 112, 176), (177, 83, 44)), start=1):
+            sample = BytesIO()
+            Image.new("RGB", (16, 12), color=color).save(sample, format="JPEG")
+            sample.seek(0)
+            sample_photos.append((sample, f"sample-{index}.jpg"))
         submitted = citizen_client.post(
             "/raporto",
             data={
@@ -81,13 +84,19 @@ def main():
                 "latitude": "42.321",
                 "longitude": "21.361",
                 "category": "Ndriçim publik",
-                "photo": (sample, "sample.jpg"),
+                "photos": sample_photos,
             },
             headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
         )
         assert submitted.status_code == 201, submitted.get_data(as_text=True)
         tracking_code = submitted.get_json()["redirect"].rsplit("/", 1)[-1]
-        print(f"1/5 citizen upload + report: PASS ({tracking_code})")
+        citizen_detail = citizen_client.get(f"/raporto/{tracking_code}")
+        assert citizen_detail.status_code == 200
+        assert citizen_detail.data.count(b"data-photo-image") == 2
+        my_reports = citizen_client.get("/api/my-reports")
+        own_report = next(item for item in my_reports.get_json()["reports"] if item["tracking_code"] == tracking_code)
+        assert len(own_report["images"]) == 2
+        print(f"1/5 citizen upload, report, and gallery: PASS ({tracking_code})")
 
         with app.app_context():
             report_id = Report.query.filter_by(tracking_code=tracking_code).one().id
@@ -108,7 +117,7 @@ def main():
         detail = admin_client.get(f"/api/admin/reports/{report_id}")
         assert detail.status_code == 200, detail.get_data(as_text=True)
         images = detail.get_json()["images"]
-        assert isinstance(images, list) and images, images
+        assert isinstance(images, list) and len(images) == 2, images
         print(f"2/5 admin report detail: PASS ({len(images)} image URL)")
 
         for image_url in images:
@@ -126,6 +135,7 @@ def main():
         assert map_report["images"] == images
         html_detail = admin_client.get(map_report["detail_url"])
         assert html_detail.status_code == 200, f"HTTP {html_detail.status_code}"
+        assert html_detail.data.count(b"data-photo-lightbox-trigger") == len(images)
         no_photo_detail = admin_client.get(f"/api/admin/reports/{no_photo_report_id}")
         assert no_photo_detail.status_code == 200
         assert no_photo_detail.get_json()["images"] == []
