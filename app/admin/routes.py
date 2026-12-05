@@ -129,6 +129,7 @@ def dashboard():
     query = Report.query.options(
         load_only(Report.id, Report.user_id, Report.tracking_code, Report.title, Report.category, Report.photo_path, Report.status, Report.urgency_score, Report.created_at, Report.updated_at),
         joinedload(Report.user).load_only(User.id, User.username, User.full_name),
+        selectinload(Report.photos).load_only(ReportPhoto.id),
     )
     if status:
         query = query.filter_by(status=status)
@@ -195,9 +196,12 @@ def report_detail(report_id):
 def report_photo(report_id, photo_id=None):
     if photo_id is None:
         item = db.get_or_404(Report, report_id)
+        photo = item
+        if not item.photo_blob and not item.photo_display_blob:
+            photo = ReportPhoto.query.filter_by(report_id=item.id).order_by(ReportPhoto.id.asc()).first() or item
     else:
         item = Report.query.options(load_only(Report.id)).filter_by(id=report_id).first_or_404()
-    photo = ReportPhoto.query.filter_by(id=photo_id, report_id=item.id).first_or_404() if photo_id is not None else item
+        photo = ReportPhoto.query.filter_by(id=photo_id, report_id=item.id).first_or_404()
     variant = request.args.get("variant", "display").lower()
     if variant not in {"original", "display"}:
         variant = "display"

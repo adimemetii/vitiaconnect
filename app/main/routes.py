@@ -460,8 +460,13 @@ def report_photo(tracking_code, photo_id=None):
     item = query.filter_by(tracking_code=tracking_code.upper()).first_or_404()
     if item.user_id != current_user.id and current_user.role != "admin":
         abort(403)
-    photo = ReportPhoto.query.filter_by(id=photo_id, report_id=item.id).first_or_404() if photo_id is not None else item
-    if not photo.photo_path:
+    if photo_id is not None:
+        photo = ReportPhoto.query.filter_by(id=photo_id, report_id=item.id).first_or_404()
+    else:
+        photo = item
+        if not item.photo_blob and not item.photo_display_blob:
+            photo = ReportPhoto.query.filter_by(report_id=item.id).order_by(ReportPhoto.id.asc()).first() or item
+    if not photo.photo_path and not photo.photo_blob and not photo.photo_display_blob:
         return render_template("errors/404.html"), 404
     variant = request.args.get("variant", "original").lower()
     if variant not in {"original", "display"}:

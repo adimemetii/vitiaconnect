@@ -54,6 +54,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  document.querySelectorAll('[data-table-photo]').forEach(container => {
+    const image = container.querySelector('[data-table-photo-image]');
+    const fallback = container.querySelector('.report-table-photo-fallback');
+    if (!image || !fallback) return;
+    const showFallback = () => {
+      image.hidden = true;
+      fallback.hidden = false;
+      container.classList.add('is-missing');
+    };
+    image.addEventListener('error', showFallback, { once: true });
+    if (image.complete && image.naturalWidth === 0) showFallback();
+  });
+
   const photoLightbox = document.querySelector('[data-photo-lightbox]');
   const lightboxImage = photoLightbox?.querySelector('[data-photo-lightbox-image]');
   document.querySelectorAll('[data-photo-lightbox-trigger]').forEach(button => button.addEventListener('click', () => {
