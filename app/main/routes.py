@@ -39,7 +39,6 @@ from ..models import (
     Message,
     Report,
     ReportPhoto,
-    ReportPhoto,
     ReportStatusHistory,
     SETTLEMENTS,
     Upvote,
