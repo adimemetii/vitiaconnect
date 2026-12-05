@@ -162,6 +162,7 @@ class QualityTests(unittest.TestCase):
     def test_report_submission_json_persists_absolute_photo_urls(self):
         client = self.login("citizen", "citizen123")
         report_page = client.get("/raporto")
+        self.assertIn(b'action="/raporto"', report_page.data)
         csrf_token = re.search(rb'name="csrf_token" value="([^"]+)"', report_page.data).group(1).decode()
         stream = BytesIO()
         Image.new("RGB", (40, 24), "#9FA1FF").save(stream, format="PNG")
