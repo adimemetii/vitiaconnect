@@ -147,6 +147,7 @@
 .table-filters { display: grid; gap: 12px; }
 .admin-filter-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 10px; }
 .admin-filter-field { min-width: 0; }
+.admin-filter-zone { margin-right: 10px; }
 .admin-filter-field > label, .admin-filter-label { display: block; min-height: 17px; margin: 0 0 5px; color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .04em; }
 .admin-filter-field input:not([type="hidden"]), .admin-filter-field select { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); font: inherit; font-size: .8rem; }
 .admin-filter-field input:not([type="hidden"]):focus, .admin-filter-field select:focus { border-color: var(--brand); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent); }
