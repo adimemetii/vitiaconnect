@@ -187,8 +187,13 @@ def report_photo(report_id):
         abort(404)
     directory, filename = location
     response = send_from_directory(str(directory), filename)
-    if variant != "display" and item.photo_mime:
-        response.mimetype = item.photo_mime
+    if variant != "display":
+        source_mime = {
+            ".heic": "image/heic",
+            ".heif": "image/heif",
+        }.get(Path(filename).suffix.lower(), item.photo_mime)
+        if source_mime:
+            response.mimetype = source_mime
     return response
 
 
