@@ -110,12 +110,16 @@ def _coords():
 
 
 def _save_photo(uploaded):
-    asset, error = save_photo(uploaded, current_app.config["UPLOAD_FOLDER"], current_app.config["MAX_CONTENT_LENGTH"])
+    max_upload_mb = current_app.config.get("MAX_UPLOAD_MB", current_app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024))
+    max_bytes = max_upload_mb * 1024 * 1024
+    asset, error = save_photo(uploaded, current_app.config["UPLOAD_FOLDER"], max_bytes)
     return (asset.original_path if asset else None), error
 
 
 def _save_photo_details(uploaded):
-    return save_photo(uploaded, current_app.config["UPLOAD_FOLDER"], current_app.config["MAX_CONTENT_LENGTH"])
+    max_upload_mb = current_app.config.get("MAX_UPLOAD_MB", current_app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024))
+    max_bytes = max_upload_mb * 1024 * 1024
+    return save_photo(uploaded, current_app.config["UPLOAD_FOLDER"], max_bytes)
 
 
 def _photo_blobs(asset):
