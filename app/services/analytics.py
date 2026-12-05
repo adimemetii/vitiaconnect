@@ -28,7 +28,7 @@ def dashboard_payload(force_refresh=False):
         if not force_refresh and _cache["payload"] is not None and _cache["expires"] > now_monotonic:
             return deepcopy(_cache["payload"])
     reports = Report.query.options(load_only(
-        Report.id, Report.category, Report.status, Report.urgency_score,
+        Report.id, Report.tracking_code, Report.title, Report.category, Report.status, Report.urgency_score,
         Report.latitude, Report.longitude, Report.village,
         Report.created_at, Report.updated_at,
     )).order_by(Report.created_at.desc()).all()
@@ -45,6 +45,8 @@ def dashboard_payload(force_refresh=False):
     total = len(reports)
     payload = {
         "total": total, "today": sum(1 for r in reports if r.created_at and r.created_at.date() == now.date()),
+        "new": status_counts.get("pending", 0),
+        "in_progress": status_counts.get("in_progress", 0),
         "unresolved": sum(1 for r in reports if r.status not in {"resolved", "rejected"}),
         "resolved": status_counts.get("resolved", 0), "urgent": sum(1 for r in reports if (r.urgency_score or 0) >= 75),
         "resolution_rate": round(status_counts.get("resolved", 0) / total * 100) if total else 0,
@@ -55,7 +57,7 @@ def dashboard_payload(force_refresh=False):
         "daily": daily,
         "map_reports": [{"id": r.id, "category": r.category, "latitude": r.latitude, "longitude": r.longitude, "status": r.status, "status_label": r.status_label} for r in reports if r.latitude is not None and r.longitude is not None],
         "hotspots": find_hotspots(reports),
-        "recent": [{"id": r.id, "category": r.category, "status": r.status, "status_label": r.status_label, "created_at": r.created_at.isoformat() if r.created_at else None} for r in reports[:8]],
+        "recent": [{"id": r.id, "tracking_code": r.tracking_code, "title": r.title, "category": r.category, "village": r.village, "status": r.status, "status_label": r.status_label, "created_at": r.created_at.isoformat() if r.created_at else None, "created_label": r.created_at.strftime("%d.%m.%Y · %H:%M") if r.created_at else "—"} for r in reports[:8]],
     }
     with _cache_lock:
         _cache["payload"] = deepcopy(payload)

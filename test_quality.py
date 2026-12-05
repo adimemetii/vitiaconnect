@@ -225,6 +225,37 @@ class QualityTests(unittest.TestCase):
         self.assertIn("/admin/raportimet/", with_photo["photo_display_url"])
         self.assertIn("variant=display", with_photo["photo_display_url"])
 
+    def test_admin_dashboard_filters_by_area_and_shows_resolution_metrics(self):
+        in_area = Report(user_id=self.user.id, tracking_code="VC-2026-AREA1", title="Raporti Vitisë", description="Përshkrim i mjaftueshëm për test.", category="Tjetër", village="Viti", address_text="Qendër", status="pending")
+        outside_area = Report(user_id=self.user.id, tracking_code="VC-2026-AREA2", title="Raporti Kllokotit", description="Përshkrim i mjaftueshëm për test.", category="Tjetër", village="Kllokot", address_text="Qendër", status="in_progress")
+        db.session.add_all([in_area, outside_area])
+        db.session.commit()
+
+        response = self.login().get("/admin/dashboard?village=Viti")
+        self.assertEqual(response.status_code, 200)
+        table = response.get_data(as_text=True).split('<div class="admin-table-wrap">', 1)[1].split("</table>", 1)[0]
+        self.assertIn("VC-2026-AREA1", table)
+        self.assertNotIn("VC-2026-AREA2", table)
+        self.assertIn("Koha mesatare e zgjidhjes".encode(), response.data)
+        self.assertIn("Të reja".encode(), response.data)
+        self.assertIn("Në proces".encode(), response.data)
+
+    def test_admin_can_assign_report_to_department(self):
+        report = Report(user_id=self.user.id, tracking_code="VC-2026-DEPT1", title="Problem komunal", description="Përshkrim i mjaftueshëm për test.", category="Tjetër", village="Viti", address_text="Qendër")
+        db.session.add(report)
+        db.session.commit()
+        client = self.login()
+        detail = client.get(f"/admin/raportimet/{report.id}")
+        csrf_token = re.search(rb'name="csrf_token" value="([^"]+)"', detail.data).group(1).decode()
+
+        updated = client.post(
+            f"/admin/raportimet/{report.id}/department",
+            data={"csrf_token": csrf_token, "department": "  Shërbimet   Publike  "},
+        )
+        self.assertEqual(updated.status_code, 302)
+        db.session.refresh(report)
+        self.assertEqual(report.department, "Shërbimet Publike")
+
     def test_report_submission_requires_a_map_coordinate(self):
         client = self.login("citizen", "citizen123")
         report_page = client.get("/raporto")

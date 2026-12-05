@@ -93,6 +93,31 @@ document.addEventListener('DOMContentLoaded', () => {
     adminShell?.classList.remove('admin-mobile-open');
     document.querySelectorAll('[data-admin-menu]').forEach(control => control.setAttribute('aria-expanded', 'false'));
   }));
+  const collapseControls = [...document.querySelectorAll('[data-admin-collapse]')];
+  const syncSidebarCollapse = () => {
+    const collapsed = localStorage.getItem('vc-admin-sidebar-collapsed') === 'true'
+      && !window.matchMedia('(max-width: 640px)').matches;
+    adminShell?.classList.toggle('admin-sidebar-collapsed', collapsed);
+    collapseControls.forEach(control => {
+      control.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+      control.setAttribute('aria-label', collapsed ? 'Zgjero shiritin anësor' : 'Tkurr shiritin anësor');
+    });
+  };
+  syncSidebarCollapse();
+  collapseControls.forEach(control => control.addEventListener('click', () => {
+    const collapsed = adminShell?.classList.toggle('admin-sidebar-collapsed') || false;
+    localStorage.setItem('vc-admin-sidebar-collapsed', String(collapsed));
+    syncSidebarCollapse();
+  }));
+  window.addEventListener('resize', syncSidebarCollapse, { passive: true });
+
+  document.querySelectorAll('[data-status-confirm]').forEach(form => form.addEventListener('submit', event => {
+    const nextStatus = form.querySelector('select[name="status"]')?.value;
+    if (nextStatus !== form.dataset.statusConfirm
+      && !window.confirm('Dëshiron ta ndryshosh statusin e këtij raportimi?')) {
+      event.preventDefault();
+    }
+  }));
 
   document.querySelector('[data-mobile-menu]')?.addEventListener('click', event => {
     const menu = document.querySelector('.main-nav');
