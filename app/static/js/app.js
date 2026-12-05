@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const textarea = form.querySelector('textarea[name="body"]');
     const submit = form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[data-message-feedback]');
-    const messageList = form.closest('.thread')?.querySelector('.message-list');
+    const messageList = form.closest('.thread, .admin-detail-card')?.querySelector('.message-list');
     if (!textarea || !submit || !messageList) return;
     textarea.addEventListener('input', () => resizeMessage(textarea));
     resizeMessage(textarea);

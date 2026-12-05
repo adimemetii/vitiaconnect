@@ -325,19 +325,38 @@ def bulk_status():
 @admin_bp.post("/raportimet/<int:report_id>/message")
 @admin_required
 def send_message(report_id):
+    wants_json = request.headers.get("X-Requested-With") == "XMLHttpRequest" or "application/json" in request.headers.get("Accept", "")
+    fallback = url_for("admin.report_detail", report_id=report_id)
+
+    def failure(message, status=400):
+        if wants_json:
+            return jsonify({"ok": False, "error": message}), status
+        flash(message, "error")
+        return redirect(_admin_back_url(fallback))
+
     if not _csrf_ok():
-        flash("Sesioni skadoi.", "error")
-        return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
+        return failure("Sesioni skadoi.")
     item = db.get_or_404(Report, report_id)
     body = " ".join(request.form.get("body", "").split())
-    if body:
-        db.session.add(Message(report_id=item.id, sender_id=session["user_id"], recipient_id=item.user_id, body=body[:4000]))
-        _log("message_sent", f"Mesazh te {item.tracking_code}")
-        db.session.commit()
-        flash("Mesazhi u dërgua.", "success")
-    else:
-        flash("Shkruaj një mesazh.", "error")
-    return redirect(_admin_back_url(url_for("admin.report_detail", report_id=report_id)))
+    if not body:
+        return failure("Shkruaj një mesazh.")
+
+    message = Message(report_id=item.id, sender_id=session["user_id"], recipient_id=item.user_id, body=body[:4000])
+    db.session.add(message)
+    _log("message_sent", f"Mesazh te {item.tracking_code}")
+    db.session.commit()
+    if wants_json:
+        sender = db.session.get(User, session.get("user_id"))
+        return jsonify({
+            "ok": True,
+            "message": {
+                "body": message.body,
+                "sender": (sender.full_name or sender.username) if sender else "Ti",
+                "created_at": message.created_at.strftime("%d.%m.%Y · %H:%M"),
+            },
+        }), 201
+    flash("Mesazhi u dërgua.", "success")
+    return redirect(_admin_back_url(fallback))
 
 
 @admin_bp.post("/raportimet/<int:report_id>/note")
