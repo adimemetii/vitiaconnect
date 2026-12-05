@@ -157,6 +157,26 @@
 .admin-map-filters { display: flex; flex-wrap: wrap; gap: 9px; padding: 16px; border-bottom: 1px solid var(--line); }
 .admin-map-filters input { flex: 1 1 220px; }
 .admin-map-filters select { flex: 0 1 200px; }
+.map-summary { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 13px 16px; }
+.map-summary-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; color: #1e1f3b; background: #aee2ff; }
+.map-summary strong, .map-summary span { display: block; }
+.map-summary strong { color: var(--ink); font-size: .82rem; }
+.map-summary div span { margin-top: 2px; color: var(--muted); font-size: .75rem; }
+.map-summary-badge { display: inline-flex !important; align-items: center; gap: 5px; margin-left: auto; padding: 6px 9px; border-radius: 999px; color: #2c7b4a; background: rgba(217,249,223,.7); font-size: .7rem; font-weight: 800; white-space: nowrap; }
+.map-popup-card { width: min(220px, 58vw); overflow: hidden; border-radius: 12px; color: var(--ink); background: var(--surface); }
+.map-popup-photo { position: relative; height: 112px; overflow: hidden; background: var(--surface-muted); }
+.map-popup-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.map-popup-photo span { position: absolute; inset: 0; display: none; place-items: center; padding: 12px; color: var(--muted); font-size: .72rem; text-align: center; }
+.map-popup-photo.is-missing span { display: grid; }
+.map-popup-copy { display: grid; gap: 5px; padding: 11px 12px 12px; }
+.map-popup-copy > strong { color: var(--brand); font-size: .7rem; letter-spacing: .04em; }
+.map-popup-copy h3 { margin: 0; color: var(--ink); font-size: .86rem; line-height: 1.25; }
+.map-popup-meta { color: var(--muted); font-size: .7rem; line-height: 1.35; }
+.map-popup-link { margin-top: 3px; color: var(--brand); font-size: .75rem; font-weight: 800; text-decoration: none; }
+.photo-placeholder { display: grid; place-items: center; min-height: 160px; padding: 18px; border: 1px dashed var(--line-strong); border-radius: 14px; background: var(--surface-muted); text-align: center; }
+.photo-placeholder-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 9px; border-radius: 12px; color: var(--muted); background: var(--surface); }
+.photo-placeholder figcaption { color: var(--muted); font-size: .75rem; }
+.photo-load-error { padding: 12px; border: 1px dashed var(--line-strong); border-radius: 12px; color: var(--muted); background: var(--surface-muted); font-size: .78rem; }
 .full-map { height: min(70vh, 680px); min-height: 420px; }
 .back-link { display: inline-flex; margin-bottom: 20px; color: var(--brand); font-size: .83rem; font-weight: 800; text-decoration: none; }
 .admin-detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
@@ -246,10 +266,11 @@
   .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
   .admin-table tbody tr { position: relative; margin-bottom: 10px; padding: 11px 12px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .admin-table td { padding: 5px 0; border: 0; }
-  .admin-table td:nth-child(3)::before { content: 'Përdoruesi: '; color: var(--muted); font-weight: 700; }
-  .admin-table td:nth-child(4)::before { content: 'Kategoria: '; color: var(--muted); font-weight: 700; }
-  .admin-table td:nth-child(5)::before { content: 'Statusi: '; color: var(--muted); font-weight: 700; }
-  .admin-table td:nth-child(6)::before { content: 'Urgjenca: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(3)::before { content: 'Foto: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(4)::before { content: 'Përdoruesi: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(5)::before { content: 'Kategoria: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(6)::before { content: 'Statusi: '; color: var(--muted); font-weight: 700; }
+  .admin-table td:nth-child(7)::before { content: 'Urgjenca: '; color: var(--muted); font-weight: 700; }
   .admin-table td:last-child { position: absolute; top: 10px; right: 10px; width: auto; }
   .admin-table td.empty-state { min-height: 100px; padding: 24px 12px; }
   .full-map { min-height: 380px; height: 62vh; }
@@ -282,6 +303,8 @@
   .admin-content { padding-bottom: calc(34px + env(safe-area-inset-bottom)); }
   .admin-top-actions .button { flex: 1 1 180px; }
   .admin-map-filters input, .admin-map-filters select, .admin-map-filters .button { flex: 1 1 100%; }
+  .map-summary { align-items: flex-start; flex-wrap: wrap; }
+  .map-summary-badge { width: 100%; margin-left: 46px; }
   .bulk-toolbar { align-items: stretch; }
   .bulk-toolbar span, .bulk-toolbar select, .bulk-toolbar .button { width: 100%; }
   .bulk-toolbar span { margin-right: 0; }

@@ -11,6 +11,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
   const maxUploadBytes = 10 * 1024 * 1024;
 
+  const validateStep = active => {
+    const invalid = [...active.querySelectorAll('input,textarea,select')].find(input => !input.checkValidity());
+    if (invalid) { invalid.reportValidity(); return false; }
+    if (step === 2 && (!document.querySelector('#latitude')?.value || !document.querySelector('#longitude')?.value)) {
+      document.querySelector('#location-message').textContent = 'Zgjidh një pikë në hartë para se të vazhdosh.';
+      document.querySelector('#report-map')?.focus();
+      return false;
+    }
+    return true;
+  };
+
   const setStep = nextStep => {
     step = nextStep;
     panels.forEach(panel => panel.classList.toggle('active', Number(panel.dataset.step) === step));
@@ -31,8 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.querySelectorAll('.next-step').forEach(button => button.addEventListener('click', () => {
     const active = panels.find(panel => Number(panel.dataset.step) === step);
-    const invalid = [...active.querySelectorAll('input,textarea')].find(input => !input.checkValidity());
-    if (invalid) { invalid.reportValidity(); return; }
+    if (!validateStep(active)) return;
     if (step < 4) setStep(step + 1);
   }));
   document.querySelectorAll('.prev-step').forEach(button => button.addEventListener('click', () => setStep(Math.max(1, step - 1))));
@@ -118,6 +128,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const suggestion = document.querySelector('#suggested-category');
   const select = document.querySelector('#category');
   const similarAlert = document.querySelector('#similar-alert');
+  const descriptionCount = document.querySelector('#description-count');
+  if (descriptionCount && description) descriptionCount.textContent = description.value.length;
   description?.addEventListener('input', () => {
     document.querySelector('#description-count').textContent = description.value.length;
     clearTimeout(timer);
@@ -161,7 +173,8 @@ document.addEventListener('DOMContentLoaded', () => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitting) return;
-    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const active = panels.find(panel => Number(panel.dataset.step) === step);
+    if (!form.checkValidity() || !validateStep(active || panels[panels.length - 1])) { form.reportValidity(); return; }
     submitting = true;
     submitButton && (submitButton.disabled = true);
     const originalSubmitHtml = submitButton?.innerHTML;

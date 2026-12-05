@@ -2,7 +2,7 @@
 {% block title %}{{ report.tracking_code }} · Admin{% endblock %}
 {% block content %}
 <div class="admin-shell">
-  {% set active = 'reports' %}{% include 'admin/_sidebar.html' %}
+  {% set active = 'dashboard' %}{% include 'admin/_sidebar.html' %}
   <section class="admin-content">
     <a class="back-link" href="{{ url_for('admin.reports') }}">← Të gjitha raportimet</a>
     <div class="admin-detail-top">
@@ -16,15 +16,15 @@
           <p class="detail-description">{{ report.description }}</p>
           <div class="admin-detail-meta"><span>{{ ui.icon('user', 14) }} {{ (report.user.full_name if report.user else '') or (report.user.username if report.user else '—') }}</span><span>{{ ui.icon('map', 14) }} {{ report.village or report.address_text or '—' }}</span><span>{{ ui.icon('check', 14) }} {{ report.upvotes or 0 }} mbështetje</span></div>
           {% if report.photo_path %}
-          {% set original_fallback_url = request.url_root.rstrip('/') ~ url_for('admin.report_photo', report_id=report.id, variant='original') %}
-          {% set display_fallback_url = request.url_root.rstrip('/') ~ url_for('admin.report_photo', report_id=report.id, variant='display') %}
-          {% set original_photo_url = report.photo_url if report.photo_url and report.photo_url.startswith(request.url_root.rstrip('/') ~ '/') else original_fallback_url %}
-          {% set display_photo_url = report.photo_display_url if report.photo_display_url and report.photo_display_url.startswith(request.url_root.rstrip('/') ~ '/') else display_fallback_url %}
+          {% set original_photo_url = url_for('admin.report_photo', report_id=report.id, variant='original') %}
+          {% set display_photo_url = url_for('admin.report_photo', report_id=report.id, variant='display') %}
           <figure class="admin-report-media" data-report-photo>
             <a href="{{ original_photo_url }}" target="_blank" rel="noopener"><img class="report-photo" src="{{ display_photo_url }}" alt="Foto e raportimit" loading="lazy"{% if report.photo_width and report.photo_height %} width="{{ report.photo_width }}" height="{{ report.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ display_photo_url }}"></a>
             <div class="photo-load-error" data-photo-error hidden>Fotoja nuk u ngarkua. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
             <figcaption>Fotoja e bashkëngjitur me raportimin · kliko për ta hapur në madhësi të plotë</figcaption>
           </figure>
+          {% else %}
+          <figure class="admin-report-media photo-placeholder" role="status"><div class="photo-placeholder-icon">{{ ui.icon('camera', 22) }}</div><figcaption>Ky raportim nuk ka fotografi të bashkëngjitur.</figcaption></figure>
           {% endif %}
           <div class="detail-map" id="detail-map" data-lat="{{ report.latitude or 42.3228 }}" data-lng="{{ report.longitude or 21.2744 }}"></div>
         </div>

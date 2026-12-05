@@ -202,6 +202,34 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/auth/login", response.headers["Location"])
 
+    def test_admin_map_feed_is_private_and_contains_protected_photo_urls(self):
+        public_response = self.app.test_client().get("/api/admin/reports")
+        self.assertEqual(public_response.status_code, 302)
+        client = self.login()
+        response = client.get("/api/admin/reports")
+        self.assertEqual(response.status_code, 200)
+        reports = response.get_json()["reports"]
+        self.assertTrue(reports)
+        with_photo = next((item for item in reports if item["photo_display_url"]), None)
+        self.assertIsNotNone(with_photo)
+        self.assertIn("/admin/raportimet/", with_photo["photo_display_url"])
+        self.assertIn("variant=display", with_photo["photo_display_url"])
+
+    def test_report_submission_requires_a_map_coordinate(self):
+        client = self.login("citizen", "citizen123")
+        report_page = client.get("/raporto")
+        csrf_token = re.search(rb'name="csrf_token" value="([^"]+)"', report_page.data).group(1).decode()
+        response = client.post("/raporto", data={
+            "csrf_token": csrf_token,
+            "title": "Raport pa lokacion",
+            "description": "Ky raport nuk ka nje pike harte te zgjedhur.",
+            "village": "Viti",
+            "address_text": "Qendra",
+            "category": "Tjetër",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Zgjidhni një pikë në hartë", response.get_data(as_text=True))
+
     def test_admin_bulk_status_transition(self):
         reports = [
             Report(user_id=self.user.id, tracking_code="VC-2026-BULK1", title="Problem një", description="Përshkrim i mjaftueshëm për test.", category="Tjetër", village="Viti", address_text="Qendër", status="pending"),

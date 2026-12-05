@@ -1,4 +1,13 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const selectAll = document.querySelector('[data-select-all]');
+  const rowChecks = [...document.querySelectorAll('input[name="report_ids"]')];
+  selectAll?.addEventListener('change', () => {
+    rowChecks.forEach(input => { input.checked = selectAll.checked; });
+  });
+  rowChecks.forEach(input => input.addEventListener('change', () => {
+    if (selectAll) selectAll.checked = rowChecks.length > 0 && rowChecks.every(item => item.checked);
+  }));
+
   const data = window.ADMIN_DATA;
   const loading = [...document.querySelectorAll('[data-admin-chart-loading]')];
   const error = document.querySelector('[data-admin-chart-error]');

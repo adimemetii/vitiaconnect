@@ -303,6 +303,9 @@ input:focus, textarea:focus, select:focus { border-color: var(--brand-500); box-
 .report-photo { display: block; width: 100%; height: auto; max-width: 100%; margin: 0; border-radius: var(--radius-md); object-fit: contain; }
 .photo-load-error { margin-top: 10px; color: var(--danger); font-size: var(--text-sm); }
 .photo-load-error a, .photo-load-error button { margin-left: 8px; }
+.photo-placeholder { display: grid; place-items: center; min-height: 150px; padding: var(--space-5); border: 1px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface-muted); text-align: center; }
+.photo-placeholder-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 9px; border-radius: 12px; color: var(--muted); background: var(--surface); }
+.photo-placeholder figcaption { color: var(--muted); font-size: var(--text-sm); }
 .detail-map { height: 260px; border-radius: var(--radius-md); overflow: hidden; }
 .timeline { display: grid; gap: 0; margin-top: var(--space-6); padding-left: 24px; border-left: 2px solid var(--line); }
 .timeline-item { position: relative; padding: 0 0 var(--space-6); }

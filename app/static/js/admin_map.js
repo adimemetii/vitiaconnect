@@ -2,7 +2,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const element = document.querySelector('#admin-map');
   if (!element || !window.L || !window.VCMap) return;
   try {
-    const response = await fetch(element.dataset.endpoint);
+    const response = await fetch(element.dataset.endpoint, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
     if (!response.ok) throw new Error('Admin map request failed');
     const payload = await response.json();
     if (!Array.isArray(payload.reports)) throw new Error('Invalid admin map data');
@@ -18,10 +21,25 @@ document.addEventListener('DOMContentLoaded', async () => {
       const query = (document.querySelector('#map-search')?.value || '').toLowerCase();
       const category = document.querySelector('#map-category')?.value || '';
       const status = document.querySelector('#map-status')?.value || '';
-      payload.reports.filter(report => (!query || String(report.tracking_code || '').toLowerCase().includes(query) || String(report.category || '').toLowerCase().includes(query)) && (!category || report.category === category) && (!status || report.status === status)).forEach(report => {
+      payload.reports.filter(report => {
+        const searchText = [report.tracking_code, report.title, report.category, report.village, report.address_text]
+          .filter(Boolean).join(' ').toLowerCase();
+        return (!query || searchText.includes(query)) && (!category || report.category === category) && (!status || report.status === status);
+      }).forEach(report => {
         if (report.latitude == null || report.longitude == null) return;
         const marker = L.circleMarker([report.latitude, report.longitude], { radius: 8, color: '#fff', weight: 2, fillColor: colors[report.status] || '#2563eb', fillOpacity: .95 }).addTo(map);
-        marker.bindPopup(`<strong>${escapeHtml(report.tracking_code)}</strong><br>${escapeHtml(report.category)}<br><span>${escapeHtml(report.status_label)}</span><br><a href="/admin/raportimet/${report.id}">Hap raportimin →</a>`);
+        const photo = report.photo_display_url
+          ? `<div class="map-popup-photo"><img src="${escapeHtml(report.photo_display_url)}" alt="" loading="lazy"><span>Fotoja nuk është e disponueshme</span></div>`
+          : '<div class="map-popup-photo is-missing"><span>Pa fotografi</span></div>';
+        marker.bindPopup(`<article class="map-popup-card">${photo}<div class="map-popup-copy"><strong>${escapeHtml(report.tracking_code)}</strong><h3>${escapeHtml(report.title || report.category)}</h3><span class="map-popup-meta">${escapeHtml(report.village || report.address_text || 'Lokacion pa adresë')} · ${escapeHtml(report.status_label)}</span><a class="map-popup-link" href="${escapeHtml(report.detail_url)}">Hap detajet →</a></div></article>`);
+        marker.on('popupopen', event => {
+          const image = event.popup.getElement()?.querySelector('.map-popup-photo img');
+          const container = image?.closest('.map-popup-photo');
+          image?.addEventListener('error', () => {
+            image.hidden = true;
+            container?.classList.add('is-missing');
+          }, { once: true });
+        });
         layers.push(marker);
       });
     };

@@ -99,6 +99,8 @@ def _coords():
         return None, None, "Koordinatat nuk janë të vlefshme."
     if (lat is None) != (lng is None):
         return None, None, "Zgjidhni pikën në hartë ose plotësoni të dyja koordinatat."
+    if lat is None and lng is None:
+        return None, None, "Zgjidhni një pikë në hartë para se ta dërgoni raportimin."
     if lat is not None and (not math.isfinite(lat) or not math.isfinite(lng)):
         return None, None, "Koordinatat nuk janë të vlefshme."
     if lat is not None and not _boundary_contains(lat, lng):
