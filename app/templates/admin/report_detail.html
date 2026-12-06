@@ -20,9 +20,10 @@
             {% for photo in report.photos %}
             {% set original_photo_url = url_for('admin.report_photo', report_id=report.id, photo_id=photo.id, variant='original') %}
             {% set display_photo_url = url_for('admin.report_photo', report_id=report.id, photo_id=photo.id, variant='display') %}
+            {% set photo_url = display_photo_url if ((photo.photo_source_path or photo.photo_path)|lower).endswith(('.heic', '.heif')) else original_photo_url %}
             <figure class="admin-report-media is-loading" data-report-photo>
-              <button class="admin-photo-zoom" type="button" data-photo-lightbox-trigger data-photo-zoom-src="{{ display_photo_url }}" aria-label="Zmadho foton {{ loop.index }} të raportimit">
-                <img class="report-photo" src="{{ display_photo_url }}" alt="Foto {{ loop.index }} e raportimit" loading="lazy"{% if photo.photo_width and photo.photo_height %} width="{{ photo.photo_width }}" height="{{ photo.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ display_photo_url }}">
+              <button class="admin-photo-zoom" type="button" data-photo-lightbox-trigger data-photo-zoom-src="{{ photo_url }}" aria-label="Zmadho foton {{ loop.index }} të raportimit">
+                <img class="report-photo" src="{{ photo_url }}" alt="Foto {{ loop.index }} e raportimit" loading="lazy"{% if photo.photo_width and photo.photo_height %} width="{{ photo.photo_width }}" height="{{ photo.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ photo_url }}">
               </button>
               <div class="photo-load-error" data-photo-error role="status" hidden>Fotoja nuk është e disponueshme. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
               <figcaption>Foto {{ loop.index }} · kliko për ta zmadhuar</figcaption>
@@ -32,9 +33,10 @@
           {% elif report.photo_path %}
           {% set original_photo_url = url_for('admin.report_photo', report_id=report.id, variant='original') %}
           {% set display_photo_url = url_for('admin.report_photo', report_id=report.id, variant='display') %}
+          {% set photo_url = display_photo_url if ((report.photo_source_path or report.photo_path)|lower).endswith(('.heic', '.heif')) else original_photo_url %}
           <figure class="admin-report-media is-loading" data-report-photo>
-            <button class="admin-photo-zoom" type="button" data-photo-lightbox-trigger data-photo-zoom-src="{{ display_photo_url }}" aria-label="Zmadho foton e raportimit">
-              <img class="report-photo" src="{{ display_photo_url }}" alt="Foto e raportimit" loading="lazy"{% if report.photo_width and report.photo_height %} width="{{ report.photo_width }}" height="{{ report.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ display_photo_url }}">
+            <button class="admin-photo-zoom" type="button" data-photo-lightbox-trigger data-photo-zoom-src="{{ photo_url }}" aria-label="Zmadho foton e raportimit">
+              <img class="report-photo" src="{{ photo_url }}" alt="Foto e raportimit" loading="lazy"{% if report.photo_width and report.photo_height %} width="{{ report.photo_width }}" height="{{ report.photo_height }}"{% endif %} data-photo-image data-photo-src="{{ photo_url }}">
             </button>
             <div class="photo-load-error" data-photo-error role="status" hidden>Fotoja nuk është e disponueshme. <button class="text-button" type="button" data-photo-retry>Provo përsëri</button> <a href="{{ original_photo_url }}" target="_blank" rel="noopener">Hape foton</a></div>
             <figcaption>Fotoja e bashkëngjitur me raportimin · kliko për ta hapur në madhësi të plotë</figcaption>

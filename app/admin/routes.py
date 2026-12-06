@@ -203,6 +203,7 @@ def report_detail(report_id):
             ReportPhoto.id,
             ReportPhoto.photo_path,
             ReportPhoto.photo_display_path,
+            ReportPhoto.photo_source_path,
             ReportPhoto.photo_width,
             ReportPhoto.photo_height,
         ),

@@ -158,13 +158,17 @@ class QualityTests(unittest.TestCase):
         detail = client.get(f"/admin/raportimet/{report.id}")
         self.assertEqual(detail.status_code, 200)
         self.assertIn(f"/admin/raportimet/{report.id}/foto".encode(), detail.data)
-        self.assertIn(f"/admin/raportimet/{report.id}/foto?variant=display".encode(), detail.data)
+        self.assertIn(f"/admin/raportimet/{report.id}/foto?variant=original".encode(), detail.data)
+        original = client.get(f"/admin/raportimet/{report.id}/foto?variant=original")
+        self.assertEqual(original.status_code, 200)
+        self.assertEqual(original.data, (TestConfig.UPLOAD_FOLDER / asset.original_path).read_bytes())
         photo = client.get(f"/admin/raportimet/{report.id}/foto")
         self.assertEqual(photo.status_code, 200)
         self.assertEqual(photo.mimetype, "image/png")
         display = client.get(f"/admin/raportimet/{report.id}/foto?variant=display")
         self.assertEqual(display.status_code, 200)
         self.assertEqual(display.mimetype, "image/png")
+        original.close()
         display.close()
         photo.close()
 
@@ -174,7 +178,7 @@ class QualityTests(unittest.TestCase):
         detail = client.get(f"/admin/raportimet/{report.id}")
         self.assertEqual(detail.status_code, 200)
         self.assertNotIn(b"old-vitiaconnect.example", detail.data)
-        self.assertIn(f"/admin/raportimet/{report.id}/foto?variant=display".encode(), detail.data)
+        self.assertIn(f"/admin/raportimet/{report.id}/foto?variant=original".encode(), detail.data)
 
     def test_report_submission_json_persists_absolute_photo_urls(self):
         client = self.login("citizen", "citizen123")
