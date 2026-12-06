@@ -127,6 +127,23 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(refreshed.status, "in_review")
         self.assertEqual(refreshed.history[-1].new_status, "in_review")
 
+    def test_admin_can_delete_report(self):
+        report = Report(user_id=self.user.id, tracking_code="VC-2026-DELETE", title="Raport për fshirje", description="Përshkrim i mjaftueshëm për test.", category="Tjetër", village="Viti", address_text="Qendër")
+        db.session.add(report)
+        db.session.commit()
+        db.session.add(ReportStatusHistory(report_id=report.id, new_status="pending", changed_by=self.user.id, note="Fillim"))
+        db.session.commit()
+
+        client = self.login()
+        detail = client.get(f"/admin/raportimet/{report.id}")
+        csrf_token = re.search(rb'name="csrf_token" value="([^"]+)"', detail.data).group(1).decode()
+        response = client.post(f"/admin/raportimet/{report.id}/delete", data={"csrf_token": csrf_token})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"].split("?")[0], "/admin/dashboard")
+        self.assertIsNone(db.session.get(Report, report.id))
+        self.assertEqual(ReportStatusHistory.query.filter_by(report_id=report.id).count(), 0)
+
     def test_admin_can_view_report_photo(self):
         stream = BytesIO()
         Image.new("RGB", (24, 24), "#9FA1FF").save(stream, format="PNG")

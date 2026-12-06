@@ -193,6 +193,8 @@
 .table-quick-status { display: grid; grid-template-columns: minmax(120px, 1fr) auto; align-items: center; gap: 5px; }
 .table-quick-status select { min-width: 0; padding: 6px 8px; font-size: .72rem; }
 .table-quick-status .button { min-height: 32px; padding: 5px 8px; font-size: .7rem; }
+.admin-row-actions { display: flex; align-items: center; gap: 6px; }
+.admin-delete-form { margin: 0; }
 .row-arrow { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--brand); background: var(--brand-soft); text-decoration: none; }
 .urgency-mini { font-weight: 900; }
 .urgency-urgent { color: #d55f4b !important; }
@@ -266,6 +268,8 @@
 .action-card { align-self: start; }
 .action-card + .action-card { margin-top: 18px; }
 .action-card form { display: grid; gap: 13px; margin-top: 16px; }
+.danger-card { border-color: var(--danger); }
+.danger-copy { margin: 10px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
 .action-card label { display: grid; gap: 7px; color: var(--muted); font-size: .78rem; font-weight: 800; }
 .check-row { display: flex !important; grid-template-columns: auto 1fr; align-items: center; gap: 8px !important; }
 .check-row input { width: auto; }

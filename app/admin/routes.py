@@ -43,6 +43,7 @@ admin_bp = Blueprint("admin", __name__)
 
 ACTION_LABELS = {
     "status_change": "Statusi u ndryshua",
+    "report_deleted": "Raportimi u fshi",
     "bulk_status_change": "Statuset u ndryshuan në grup",
     "message_sent": "Mesazh i dërguar",
     "note_added": "Shënim i shtuar",
@@ -77,6 +78,25 @@ def _photo_location(photo_path):
     older records readable after the upload directory was moved for security.
     """
     return find_photo(photo_path, current_app.config["UPLOAD_FOLDER"], Path(current_app.root_path) / "static" / "uploads")
+
+
+def _delete_report_photo_files(report):
+    """Remove filesystem copies belonging to a deleted report."""
+    paths = {report.photo_path, report.photo_display_path, report.photo_source_path}
+    paths.update(
+        path
+        for photo in report.photos
+        for path in (photo.photo_path, photo.photo_display_path, photo.photo_source_path)
+    )
+    for path in paths:
+        location = _photo_location(path)
+        if not location:
+            continue
+        directory, filename = location
+        try:
+            (Path(directory) / filename).unlink()
+        except OSError:
+            current_app.logger.warning("Could not remove report photo %s", filename)
 
 
 def _export_rows():
@@ -265,6 +285,30 @@ def update_status(report_id):
         return jsonify({"ok": True, "report": item.to_dict(include_private=True)})
     flash(f"Statusi u ndryshua në “{STATUS_LABELS[new_status]}”.", "success")
     return redirect(_admin_back_url(url_for("admin.report_detail", report_id=item.id)))
+
+
+@admin_bp.post("/raportimet/<int:report_id>/delete")
+@admin_required
+def delete_report(report_id):
+    if not _csrf_ok():
+        flash("Sesioni skadoi. Rifresko faqen dhe provo përsëri.", "error")
+        return redirect(url_for("admin.dashboard"))
+
+    item = Report.query.options(selectinload(Report.photos)).filter_by(id=report_id).first_or_404()
+    tracking_code = item.tracking_code
+    title = item.title
+
+    # Preserve reports that reference this one as a possible duplicate.
+    for duplicate in item.duplicates:
+        duplicate.duplicate_of = None
+
+    _log("report_deleted", f"{tracking_code}: {title}")
+    db.session.delete(item)
+    db.session.commit()
+    _delete_report_photo_files(item)
+    invalidate_dashboard_cache()
+    flash(f"Raportimi {tracking_code} u fshi.", "success")
+    return redirect(url_for("admin.dashboard"))
 
 
 @admin_bp.post("/raportimet/<int:report_id>/department")
